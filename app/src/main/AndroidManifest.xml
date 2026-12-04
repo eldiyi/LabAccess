@@ -18,6 +18,14 @@
         android:name="android.permission.USE_FINGERPRINT"
         tools:node="remove" />
 
+    <!-- [P3.3 · paso 7] ACCESS_NETWORK_STATE lo añade androidx.media3:media3-common,
+         que llega con el lector QR por camera-view → camera-video. Media3 lo usa
+         para saber el tipo de red al reproducir vídeo; el lector no reproduce ni
+         graba nada y ninguna línea nuestra lo usa, así que se retira. -->
+    <uses-permission
+        android:name="android.permission.ACCESS_NETWORK_STATE"
+        tools:node="remove" />
+
     <application
         android:allowBackup="false"
         android:dataExtractionRules="@xml/data_extraction_rules"

@@ -58,7 +58,7 @@ Los nombres están en `app/build.gradle.kts` y las versiones en
 
 | Nombre | Quién la arrastra | Qué hace | Decisión |
 |---|---|---|---|
-| androidx.media3:media3-common 1.9.0 (y media3-container, media3-muxer) | `camera-view` → `camera-video` | Contenedores y multiplexado de vídeo. **Añade al manifiesto fusionado el permiso `ACCESS_NETWORK_STATE`** (lo dice `manifest-merger-release-report.txt`), que ningún código nuestro usa | Riesgo asumido por ahora y escrito en el apartado 4 del documento. Propuesta para la consolidación: retirarlo con `tools:node="remove"` y probar el lector |
+| androidx.media3:media3-common 1.9.0 (y media3-container, media3-muxer) | `camera-view` → `camera-video` | Contenedores y multiplexado de vídeo. **Añade al manifiesto fusionado el permiso `ACCESS_NETWORK_STATE`** (lo dice `manifest-merger-release-report.txt`), que ningún código nuestro usa | La biblioteca se queda (la necesita `camera-view`); el permiso **se retira** con `tools:node="remove"` en nuestro manifiesto; sin él el lector sigue leyendo QR (probado en el emulador). Ver apartado 4.3 del documento |
 | com.google.guava:guava 33.3.1-android | `media3-common` (y CameraX) | Biblioteca general de Google; no abre conexiones | Se queda: R8 elimina casi todo lo que no se usa |
 | androidx.profileinstaller:profileinstaller 1.4.0 | Compose y AndroidX | Añade `ProfileInstallReceiver`, el único receptor **exportado** del manifiesto fusionado | Se queda: está protegido por el permiso `android.permission.DUMP`, que solo tiene el shell (adb) y el sistema |
 | com.squareup.okhttp3:okhttp 4.12.0 | Retrofit (pide la 3.14.9) y logging-interceptor | Pila HTTP | Se queda: es el cliente de red. La subida de 3.14.9 a 4.12.0 la decide Gradle, no nosotros |
@@ -71,5 +71,5 @@ Los nombres están en `app/build.gradle.kts` y las versiones en
 > resuelven 178 módulos distintos. Todas con versión fija. Las que no elegimos
 > directamente son 155, y la que nos ha hecho mirar dos veces es
 > `androidx.media3:media3-common`, porque entra con el lector QR a través de
-> `camera-view` → `camera-video` y añade el permiso `ACCESS_NETWORK_STATE` sin
-> que ninguna línea nuestra lo use.
+> `camera-view` → `camera-video` y añadía el permiso `ACCESS_NETWORK_STATE` sin
+> que ninguna línea nuestra lo usara. Lo hemos retirado del manifiesto.

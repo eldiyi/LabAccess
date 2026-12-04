@@ -17,7 +17,7 @@ referencia de los datos y se mantiene al día con este documento.
 
 ## 1. La aplicación y su modelo de amenazas
 
-> Primera versión. Se revisa en P3.2 y P3.3.
+> Revisado al cerrar P3.3.
 
 ### 1.1 Qué hace hoy la aplicación
 
@@ -53,11 +53,16 @@ Lo que **existe** hoy, para no confundir al lector con lo previsto:
 
 ### 1.4 Adversarios descartados
 
-> Propuesta del equipo, pendiente de revisar en P3.3.
+> Revisado en P3.3: se mantienen los tres, con lo que el endurecimiento ha cambiado de cada uno.
 
-- **Ataques de hardware al terminal** (extracción del chip, canales laterales contra el TEE): exceden lo que se puede defender desde la aplicación.
-- **Compromiso del servidor o de su base de datos**: el backend es el común de la asignatura y no es objeto de este proyecto. Sus fallos conocidos se declaran en el apartado 5.
-- **Cadena de suministro de la tienda y del sistema operativo**: se confía en la firma del sistema y en las bibliotecas de AndroidX y Google.
+- **Ataques de hardware al terminal** (extracción del chip, canales laterales contra el TEE): exceden lo que se puede defender desde la aplicación. Además no se ha comprobado si la clave está respaldada por hardware (riesgo 5).
+- **Compromiso del servidor o de su base de datos**: el backend es el común de la asignatura y no es objeto de este proyecto. Sus fallos conocidos se declaran en el apartado 5 (riesgo 6).
+- **Cadena de suministro de la tienda, del sistema operativo y de las bibliotecas**: se confía en la firma del sistema y en el código de las dependencias, que se ejecuta con los permisos de la aplicación. No se audita su código, pero sí se ha acotado: todas con versión fija, inventariadas (24 declaradas, 178 resueltas) y revisadas las que añaden superficie, como el receptor de `profileinstaller` y el permiso que trae `media3-common` ([inventario_dependencias.md](inventario_dependencias.md) y 4.6). El lector QR usa ZXing en lugar de ML Kit para no sumar servicios de Google con red.
+
+El adversario con root (1.3, número 3) sigue considerado, pero el endurecimiento
+no lo frena: la medida de resiliencia solo registra (4.7) y quien controla el
+terminal puede leer la memoria del proceso (riesgo 2). Lo que se le exige es la
+huella para abrir la clave del Keystore.
 
 ---
 
@@ -132,6 +137,17 @@ está en el servidor.
 | Contraseña de la base de datos | No existía | 32 bytes aleatorios dentro del paquete cifrado | En memoria mientras la sesión está abierta |
 | Logcat | Contraseña, token, `Authorization` y registros | Método, ruta, código y tamaño en depuración; nada del interceptor en publicación | El tamaño de las respuestas permite análisis de tráfico |
 | Copias de seguridad | `allowBackup="true"` y reglas vacías | Desactivadas y todo excluido | — |
+
+Comprobado de nuevo al cerrar P3.3, con la release y desde un emulador con
+privilegios de administrador (`adb root`), después de entrar como `ana`:
+
+- `shared_prefs/sesion.xml` solo contiene el campo `datos`, con el paquete
+  `nonce:cifrado` en Base64; ni usuario ni token en claro.
+- `labaccess.db` no empieza por `SQLite format 3`, `sqlite3` responde
+  «file is not a database», y ni ella ni `-wal` ni `-shm` contienen nombres,
+  `token` ni `Bearer`.
+- El `logcat` completo del inicio de sesión (vaciado antes de entrar) no tiene
+  la contraseña, el token, `Authorization`, `Bearer` ni ninguna línea de OkHttp.
 
 ### 2.7 Qué queda fuera
 
@@ -277,18 +293,18 @@ dispositivos.
 | El artefacto publicado no declara `android:debuggable` | Cumplido | El manifiesto fusionado de `release` no lo lleva. Se confirma desde dentro: la medida del apartado 4.7 distingue la release de la variante de depuración |
 | El artefacto publicado no lleva anclas de confianza de laboratorio | Cumplido | Ver 3.1: la release solo confía en las autoridades del sistema; `cert_laboratorio.pem` y `<debug-overrides>` viven en `src/debug` |
 | Ningún componente innecesario está exportado | Cumplido | Exportados: `MainActivity` (lanzador y enlace profundo, necesarios) y `ProfileInstallReceiver`, que trae `profileinstaller` y exige el permiso `DUMP`, que solo tienen el shell y el sistema. El resto (`InitializationProvider`, `MetadataHolderService` de CameraX, `MultiInstanceInvalidationService` de Room) lleva `exported="false"`. Ver 4.2 |
-| Cada permiso tiene justificación en una frase | Parcial | Ver 4.3. Todos la tienen salvo `ACCESS_NETWORK_STATE`, que entra con CameraX a través de `media3-common` y que ningún código nuestro usa: riesgo asumido hasta la consolidación |
+| Cada permiso tiene justificación en una frase | Cumplido | Ver 4.3. `ACCESS_NETWORK_STATE`, que entraba con CameraX a través de `media3-common` sin uso nuestro, se retira con `tools:node="remove"`. Comprobado en el emulador sin el permiso: el lector abre la cámara, lee un QR válido y abre su registro, y rechaza uno ajeno |
 | El manifiesto fusionado del artefacto se ha revisado entero | Cumplido | `app/build/intermediates/merged_manifest/release/.../AndroidManifest.xml` con `manifest-merger-release-report.txt` para saber de dónde viene cada línea |
 | Las entradas por Intent y enlace profundo se validan y se han probado con datos anómalos | Cumplido | `ui/EntradaExterna.kt` es el único sitio que decide qué es un identificador válido, para el enlace profundo y para el QR. 6 pruebas unitarias (`EntradaExternaTest.kt`) y dos rondas de enlaces anómalos en el emulador sin ningún cierre. Ver 4.4 |
 | Ningún componente reenvía Intents sin comprobar destino | Cumplido | La aplicación no reenvía ningún Intent recibido. El único que crea es `ACTION_APPLICATION_DETAILS_SETTINGS` con `package:` de la propia aplicación (lector QR, si el permiso se denegó para siempre). El QR no lanza Intents: navega dentro del grafo |
 | Los testigos de acción son inmutables y con destino explícito | No aplica | No hay ningún `PendingIntent` en el código (`grep -rn PendingIntent app/src/main/java` vacío): ni notificaciones, ni alarmas, ni widgets |
 | Las copias de seguridad están controladas, en las dos versiones de las reglas | Cumplido | `allowBackup="false"` y todo excluido en `data_extraction_rules.xml` (Android 12+) y `backup_rules.xml` (11 y anteriores). Ver 2.4 |
 | No hay registros con información sensible en la versión publicada | Cumplido, con una excepción declarada | `datos/Registro.kt` solo escribe `d`, `i` y `w` con `BuildConfig.DEBUG`; el interceptor de OkHttp ni se añade en la release y R8 lo elimina (0 apariciones de `HttpLoggingInterceptor` en `mapping.txt`). Excepción deliberada: la medida de resiliencia escribe con `Log` en publicación (4.7) |
-| Las pantallas sensibles no aparecen en la vista de recientes | Cumplido | La lista y el detalle, las dos pantallas que muestran quién entró y cuándo, usan `VentanaSegura()` (`FLAG_SECURE`): no salen en recientes ni admiten capturas (el detalle, comprobado en el emulador; la lista, pendiente de comprobar en el artefacto consolidado). El resto (acceso, puerta biométrica, lector QR) no muestra datos de terceros y sigue permitiendo capturas. `VentanaSegura` cuenta las pantallas que la piden para que, al pasar de una a otra, la que sale no quite la marca a la que entra |
+| Las pantallas sensibles no aparecen en la vista de recientes | Cumplido | La lista y el detalle, las dos pantallas que muestran quién entró y cuándo, usan `VentanaSegura()` (`FLAG_SECURE`): no salen en recientes ni admiten capturas (las dos, comprobadas en el emulador con la release: captura en negro en la lista, en el detalle, al volver a la lista y en la miniatura de recientes). El resto (acceso, puerta biométrica, lector QR) no muestra datos de terceros y sigue permitiendo capturas. `VentanaSegura` cuenta las pantallas que la piden para que, al pasar de una a otra, la que sale no quite la marca a la que entra |
 | El portapapeles y las notificaciones se han revisado, aunque sea para declarar que no aplican | No aplica | Ver 4.5: no hay ninguna API de portapapeles ni de notificaciones, ni `POST_NOTIFICATIONS` en el manifiesto fusionado. La contraseña usa `PasswordVisualTransformation`, que en Compose no deja copiar ni cortar |
 | Las dependencias tienen versión fija y están inventariadas | Cumplido | 24 declaradas, 178 módulos en el classpath de publicación, ninguna versión abierta. Inventario en [inventario_dependencias.md](inventario_dependencias.md) y resumen en 4.6 |
 | La reducción de código está activa y cada regla de conservación tiene su motivo escrito | Cumplido | R8 activo para toda la aplicación (sin `packageScope`). Tres reglas propias, cada una con su motivo en `app/src/main/keepRules/reglas.keep`; R8 aplicó 118 `-keep` en total. Ver 4.6 |
-| La medida de resiliencia está documentada con su límite y con el tiempo medido | Parcial | Comprobación de firma, validada en positivo y en negativo. Falta anotar el tiempo que nos lleva eludirla con intención (4.7) |
+| La medida de resiliencia está documentada con su límite y con el tiempo medido | Cumplido | Comprobación de firma, validada en positivo y en negativo. Eludida a propósito en 41 segundos con apktool y apksigner (4.7) |
 
 ### 4.2 Componentes exportados
 
@@ -314,7 +330,7 @@ el manifiesto.
 | `CAMERA` | Nuestro | Leer el QR de la credencial del empleado en `ui/PantallaEscaner.kt`. Se pide solo al abrir el lector; si se deniega, el resto funciona y la pantalla lo explica. `uses-feature` con `required="false"`: se instala también en terminales sin cámara |
 | `USE_BIOMETRIC` | `androidx.biometric` | El diálogo biométrico que libera la clave del Keystore (apartado 2) |
 | `…DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION` | `androidx.core` | Permiso propio con `protectionLevel="signature"` que AndroidX usa para registrar receptores dinámicos no exportados. Solo lo tienen aplicaciones con nuestra firma |
-| `ACCESS_NETWORK_STATE` | `androidx.media3:media3-common`, vía `camera-view` → `camera-video` | **Sin justificación propia.** Permiso normal (no peligroso) que media3 usa para observar el tipo de red al reproducir; el lector no reproduce vídeo y ninguna línea nuestra lo usa. Se puede retirar con `tools:node="remove"`; no se ha hecho aún porque exige volver a probar el lector |
+| `ACCESS_NETWORK_STATE` | `androidx.media3:media3-common`, vía `camera-view` → `camera-video` | **Retirado** con `tools:node="remove"`. Permiso normal (no peligroso) que media3 usa para observar el tipo de red al reproducir; el lector no reproduce vídeo y ninguna línea nuestra lo usa. Comprobado: desaparece del manifiesto fusionado y del paquete instalado, y en el artefacto reducido no queda ninguna llamada a `ConnectivityManager` ni `NetworkTypeObserver` (R8 ya había eliminado ese código). Comprobado en ejecución, con la release y sin el permiso: el lector leyó `appsegura://detalle/2` desde la cámara virtual del emulador y abrió el registro 2 (el backend recibió `GET /api/elementos/2`), y rechazó un QR ajeno con «Código no reconocido» |
 | ~~`USE_FINGERPRINT`~~ | `androidx.biometric` | **Retirado** con `tools:node="remove"`: solo sirve en Android 9 y anteriores, y `minSdk` es 34 |
 
 **Cámara.** Hasta P3.2 la aplicación pedía el permiso de cámara sin que nada la
@@ -401,8 +417,8 @@ publicación se resuelven 178 módulos distintos, todos con versión fija (la
 búsqueda de `+`, `latest.release` y rangos en `gradle/libs.versions.toml` sale
 vacía). Las que no elegimos directamente son 155, y la que nos ha hecho mirar
 dos veces es `androidx.media3:media3-common`: entra con el lector QR a través de
-`camera-view` → `camera-video` y añade `ACCESS_NETWORK_STATE` sin que ninguna
-línea nuestra lo use. `profileinstaller`, que añade el receptor exportado de 4.2,
+`camera-view` → `camera-video` y añadía `ACCESS_NETWORK_STATE` sin que ninguna
+línea nuestra lo usara; se ha retirado (4.3). `profileinstaller`, que añade el receptor exportado de 4.2,
 es el mismo hallazgo visto desde el manifiesto. Detalle en
 [inventario_dependencias.md](inventario_dependencias.md).
 
@@ -415,7 +431,7 @@ registra, no bloquea.**
 
 - **Contra quién protege.** Contra quien coge el `.apk`, lo modifica (quita el anclaje, reactiva registros, cambia el servidor) y lo redistribuye: al volver a firmarlo sin nuestra clave, la firma cambia.
 - **Validación.** En la release, «Firma correcta». En la variante de depuración, firmada con otra clave, «FIRMA DISTINTA DE LA ESPERADA» con los dos resúmenes. Las dos lecturas junto con la línea `START` de `ActivityTaskManager`.
-- **Cuánto cuesta eludirla.** Como solo registra, un artefacto refirmado funciona igual: la comprobación se elude sin tocarla, como hemos visto instalando la variante de depuración. Hacerlo con intención (jadx para encontrarla, apktool para quitar la llamada, apksigner para firmar) nos ha llevado **[pendiente: minutos medidos]**; estimamos de 10 a 20 minutos para alguien con práctica.
+- **Cuánto cuesta eludirla.** Como solo registra, un artefacto refirmado funciona igual: la comprobación se elude sin tocarla, como hemos visto instalando la variante de depuración. Hacerlo con intención también es rápido. Lo hemos medido sobre la release: `apktool d`, `grep RESILIENCIA` en el smali (sale en `MainActivity.smali`, con el resumen esperado en una `const-string`), sustituir ese resumen por el de una clave nueva, `apktool b`, `zipalign` y `apksigner sign`. Al abrir el APK modificado, firmado con la otra clave, el registro dice «Firma correcta». **Medido: 41 segundos de reloj** desde el APK original hasta esa línea, con el procedimiento ya conocido y escrito en un guion. Quien lo haga por primera vez a mano necesita además decompilar y buscar, y estimamos de 10 a 20 minutos.
 - **Por qué es tan fácil de encontrar.** R8 ha incorporado `Resiliencia` dentro de `MainActivity` (`Resiliencia -> R8$$REMOVED$$CLASS$$850`), que es justo la clase que conserva su nombre. Ahí están en claro la etiqueta `RESILIENCIA`, los mensajes y el resumen esperado: buscar «RESILIENCIA» o «FIRMA» en jadx lleva directamente a ella.
 - **Lo que regala.** Escribe con `Log` en publicación, a propósito, para poder observarla. A cambio, el registro del terminal anuncia que la medida existe, su etiqueta y, cuando falla, los dos resúmenes que compara. Lo aceptamos porque el resumen del certificado es público (lo da `apksigner` a cualquiera con el APK) y la medida no protege ningún secreto.
 - **Qué pasa si alguien la elude.** Nada más: no hay ningún dato que dependa de ella. Descarta al atacante perezoso y deja rastro en el registro si se reempaqueta sin cuidado; no es una barrera. La protección real del canal y de los datos son el anclaje (apartado 3) y el cifrado ligado a la huella (apartado 2), que un artefacto modificado no hereda: la clave del Keystore no sale del terminal original.
@@ -433,6 +449,8 @@ registra, no bloquea.**
 4. **El borrado de ficheros no es seguro a nivel físico**, aunque lo borrado ya estaba cifrado.
 5. **No se ha comprobado si la clave está respaldada por hardware.**
 6. **El servidor no comprueba la autorización.** `GET /api/elementos/{id}` devuelve registros de otros vigilantes y `GET /api/admin/usuarios` no comprueba el rol. Además guarda las contraseñas sin resumen ni sal. Es el backend común de la asignatura y no se ha modificado; la aplicación no puede compensarlo.
-7. **El contenido de un QR lo escribe cualquiera.** El permiso de cámara ya está justificado: en P3.3 se implementó el lector de credenciales (4.3). Quien imprima un QR y lo ponga delante del terminal solo consigue abrir el detalle de un identificador válido, igual que con el enlace profundo (4.4); todo lo demás se descarta sin mostrarlo. Con CameraX entra además `ACCESS_NETWORK_STATE` por `media3-common`, sin uso nuestro, pendiente de retirar al consolidar.
+7. **El contenido de un QR lo escribe cualquiera.** El permiso de cámara ya está justificado: en P3.3 se implementó el lector de credenciales (4.3). Quien imprima un QR y lo ponga delante del terminal solo consigue abrir el detalle de un identificador válido, igual que con el enlace profundo (4.4); todo lo demás se descarta sin mostrarlo. El permiso `ACCESS_NETWORK_STATE` que traía CameraX por `media3-common` se ha retirado (4.3).
 8. **La ofuscación no oculta lo esencial.** El modelo de datos, la dirección del servidor, la ruta del enlace profundo, los textos de la interfaz y la medida de resiliencia se leen en el artefacto reducido (4.6 y 4.7). Se acepta porque ningún secreto depende de que no se lean.
 9. **`FLAG_SECURE` no protege de todo.** Lista y detalle no salen en recientes ni en capturas, pero se pueden fotografiar con otro teléfono y un servicio de accesibilidad lee el texto sin pasar por la imagen.
+10. **Portapapeles: no aplica hoy.** Ningún texto de la aplicación se puede seleccionar ni copiar, y el campo de contraseña no deja copiar ni cortar (4.5). El riesgo aparecería si alguien añade un `SelectionContainer` o un botón de copiar en la lista o el detalle: cualquier aplicación en primer plano o el teclado podrían leer lo copiado. Una funcionalidad así tendría que marcar el contenido como sensible (`EXTRA_IS_SENSITIVE`) o no existir.
+11. **Notificaciones: no aplica hoy.** La aplicación no publica notificaciones ni declara `POST_NOTIFICATIONS` (4.5). Si se añadieran, por ejemplo para avisar de una entrada, no podrían llevar el nombre ni la hora en la pantalla de bloqueo (`VISIBILITY_PRIVATE` o `SECRET`), y cualquier `PendingIntent` tendría que ser inmutable y con destino explícito.
