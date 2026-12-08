@@ -70,6 +70,15 @@ HTTPS anclado.*
 - Al volver a la lista o al pulsar «Recargar» con red, se envían. El servidor los acepta o los rechaza, pone su propia hora de recepción y los marca como diferidos.
 - Los fichajes pendientes son de cada vigilante: nunca se envían con el token de otro.
 
+![El fichaje con red y sin red](pruebas/capturas/fichaje_con_y_sin_red.png)
+
+*Figura 2. El fichaje en el emulador. Con red, la aplicación dice quién es (1).
+Sin red no sale ningún nombre y se ofrece guardar el fichaje (2), que queda en la
+cola (3). Al volver la red llega al servidor marcado como diferido, con la hora
+del terminal y la del servidor (4). Los dos primeros registros de la lista son
+los de ejemplo del backend común. Capturas de las pruebas de almacenamiento del
+grupo.*
+
 ## 3. Características de seguridad
 
 Resumen; el detalle está en el documento de diseño.
@@ -161,7 +170,7 @@ documento de diseño.
 
 ![Modelo de datos del terminal y del backend](diagramas/modelo_datos.svg)
 
-*Figura 2. Lo que guarda el terminal, todo cifrado y borrado al cerrar la
+*Figura 3. Lo que guarda el terminal, todo cifrado y borrado al cerrar la
 sesión, y lo que guarda el backend, en memoria. Las relaciones en teja son las
 que cruzan la red. Los diagramas de este documento salen de
 [diagramas_labaccess.md](diagramas_labaccess.md), donde el grupo los mantiene en

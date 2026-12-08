@@ -17,6 +17,7 @@
 > * Cómo arrancar el backend del grupo, preparar el emulador y entrar: [nota de puesta en marcha](docs/Nota_de_puesta_en_marcha.md).
 > * Qué hace la aplicación y cómo está construida: [descripción de la aplicación](docs/Descripcion_de_la_aplicacion.md).
 > * Cómo se hizo cada parte del Bloque III: memorias de [P3.1](docs/P3.1_Almacenamiento_local_seguro.md), [P3.2](docs/P3.2_Datos_en_transito.md) y [P3.3](docs/P3.3_Endurecimiento_y_entrega.md).
+> * Pruebas en el emulador del almacenamiento y la cola de fichajes, con capturas: [registro de pruebas](docs/pruebas/Pruebas_almacenamiento.md).
 > * La [sección 6](#6-proyecto-base-del-equipo-bloque-ii) describe el punto de partida del Bloque II (HTTP y sin protecciones) y se conserva como referencia.
 
 ---

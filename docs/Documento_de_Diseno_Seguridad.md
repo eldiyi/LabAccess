@@ -193,7 +193,7 @@ contraseña nueva.
 
 | Situación | Comportamiento |
 |---|---|
-| Se registra una huella nueva con sesión guardada | La clave queda invalidada. Se borran sesión, base de datos y clave, y se vuelve al acceso |
+| Se registra una huella nueva con sesión guardada | La clave queda invalidada. Se borran sesión, base de datos y clave, y se vuelve al acceso. El aviso «La sesión guardada ya no se puede recuperar» no sale en el acceso, sino después, al proteger la sesión nueva: es un fallo de interfaz conocido, que no cambia lo que se borra |
 | Se registra una huella nueva sin sesión guardada | Al proteger la siguiente sesión se detecta la clave invalidada, se destruye y se crea otra |
 | Se retira el bloqueo de pantalla | El sistema destruye la clave: igual que el caso anterior |
 | Terminal sin huella ni bloqueo | La aplicación se niega a guardar la sesión y lo avisa, en lugar de cerrarse o guardar sin cifrar. «Cancelar y volver al acceso» borra la sesión recién iniciada y vuelve al acceso |
@@ -258,6 +258,13 @@ cortar la red (modo avión), leer con la cámara el QR de `E000101` y pulsar
   desaparece.
 - En el `logcat` el código solo aparece en las líneas del interceptor de OkHttp
   (la ruta `GET /api/empleados/E000101`), que en publicación no se añade (2.4).
+
+La última comprobación, el 8 de diciembre sobre `fix/auditoria-cierre`, repite
+en el emulador con `adb root` el fichaje sin red y su cifrado en disco, el
+traspaso de los pendientes tras un 401, el aviso y el borrado al salir, y la
+invalidación de la clave al registrar una huella nueva. Las cinco pruebas se
+superaron. El registro, con capturas, está en
+[pruebas/Pruebas_almacenamiento.md](pruebas/Pruebas_almacenamiento.md).
 
 ### 2.7 Qué queda fuera
 
