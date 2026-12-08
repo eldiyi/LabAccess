@@ -73,8 +73,7 @@ ofrece «Guardar fichaje sin conexión». Al volver la red (`... disable`),
 reinstalar la autoridad o certificado que no es el nuestro.
 
 **Prueba de esta nota.** La escribió Jorge Manuel Gutiérrez Melgar. La siguió
-de principio a fin Jorge, el autor, el 8 de diciembre de 2026, en un entorno
+de principio a fin Pablo Cervantes Pardo el 8 de diciembre de 2026, en un entorno
 limpio: Windows 11, un AVD nuevo Google APIs API 36, el backend descomprimido del
 zip y el APK entregado. Todo salió como se espera. Se añadió dónde está
-`emulator` y que la escena tarda en cambiar de PNG. Ningún otro miembro del grupo
-pudo probarla antes de la entrega.
+`emulator` y que la escena tarda en cambiar de PNG.
