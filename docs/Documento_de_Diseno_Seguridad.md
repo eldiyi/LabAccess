@@ -296,9 +296,7 @@ Los endpoints añadidos para el fichaje con QR pasan por el mismo cliente
 
 ### 3.3 Decisión sobre el anclaje en producción
 
-> Borrador de redacción, pendiente de la votación del grupo (P3.2 6.2).
-
-Aplicaríamos anclaje en producción. Por el canal viajan las credenciales de los
+Aplicamos anclaje en producción. Por el canal viajan las credenciales de los
 vigilantes y el registro de quién entra en una sala crítica: un intermediario
 que los lea puede suplantar a un vigilante o planear una entrada. El riesgo
 habitual del anclaje, dejar sin servicio a los usuarios cuando cambia el
@@ -306,9 +304,11 @@ certificado, aquí es menor: la misma organización administra el servidor y la
 aplicación, los terminales son corporativos y se actualizan de forma gestionada,
 y el certificado no cambia por sorpresa porque lo emite una autoridad propia.
 Para no depender de una versión de emergencia, el anclaje lleva un segundo
-resumen de reserva y una caducidad. Anclamos la clave pública de la hoja y no la
-de la autoridad, porque así un certificado firmado por nuestra autoridad pero
-con otra clave tampoco pasa.
+resumen de reserva y una caducidad. El coste lo asumimos: cada cambio de
+certificado obliga a publicar antes una versión de la aplicación con el resumen
+nuevo, con la antelación del procedimiento de 3.4. Anclamos la clave pública de
+la hoja y no la de la autoridad, porque así un certificado firmado por nuestra
+autoridad pero con otra clave tampoco pasa.
 
 ### 3.4 Procedimiento de rotación
 
@@ -316,8 +316,11 @@ con otra clave tampoco pasa.
 |---|---|
 | **Dominio anclado** | `10.0.2.2` |
 | **Caducidad declarada** | 30 de junio de 2027 |
-| **Responsable del certificado del servidor** | Pendiente de asignar |
-| **Responsable de publicar la aplicación** | Pendiente de asignar |
+| **Responsable del certificado del servidor** | Administrador del servidor del laboratorio (equipo de servidor) |
+| **Responsable de publicar la aplicación** | Responsable de publicación de LabAccess (equipo de aplicación) |
+
+Los responsables son papeles de la organización que despliega LabAccess, no
+personas: el procedimiento sigue valiendo aunque cambie quién ocupa cada uno.
 
 1. **Antelación.** El cambio se prepara con al menos 60 días de margen: unos 7 para revisión en la tienda y el resto para que los terminales gestionados instalen la versión nueva. Una rotación planificada nunca se hace en el último mes antes de la caducidad.
 2. **Quién avisa a quién.** El responsable del servidor avisa por escrito al responsable de la aplicación antes de tocar el certificado. El cambio en el servidor no se hace hasta que el de la aplicación confirma qué versión publicada lleva los dos resúmenes vigentes.
@@ -382,7 +385,7 @@ dispositivos.
 > `docs/cierre-documento`). Esa release se firmó para medir con una clave de
 > prueba que no es la del grupo: el tamaño, las clases y los tiempos no dependen
 > de la clave. Al firmar con la clave del grupo (6.1) solo cambia el resumen de
-> `FIRMA_ESPERADA` (4.7). La custodia de esa clave se escribe en la parte de grupo.
+> `FIRMA_ESPERADA` (4.7). La custodia de esa clave está en 4.8.
 
 ### 4.1 Lista de verificación
 
@@ -557,6 +560,26 @@ registra, no bloquea.**
 - **Lo que regala.** Escribe con `Log` en publicación, a propósito, para poder observarla. A cambio, el registro del terminal anuncia que la medida existe, su etiqueta y, cuando falla, los dos resúmenes que compara. Lo aceptamos porque el resumen del certificado es público (lo da `apksigner` a cualquiera con el APK) y la medida no protege ningún secreto.
 - **Qué pasa si alguien la elude.** Nada más: no hay ningún dato que dependa de ella. Descarta al atacante perezoso y deja rastro en el registro si se reempaqueta sin cuidado; no es una barrera. La protección real del canal y de los datos son el anclaje (apartado 3) y el cifrado ligado a la huella (apartado 2), que un artefacto modificado no hereda: la clave del Keystore no sale del terminal original.
 - **Límite para la consolidación.** `FIRMA_ESPERADA` es hoy el resumen del certificado de `claves-practica.jks`. Al firmar con la clave del grupo hay que cambiarlo, o dirá siempre «distinta».
+
+### 4.8 Custodia de la clave de firma
+
+El artefacto que se entrega se firma con una sola clave, la del grupo:
+almacén `claves-grupo.jks`, alias `grupo`, RSA de 2048 bits y validez de 10
+años. Su certificado identifica al grupo y no a ninguno de sus miembros.
+Quien tenga el almacén y su contraseña puede publicar una versión que Android
+acepte como actualización de la nuestra, y que la comprobación de 4.7 dé por
+buena.
+
+| Pregunta | Respuesta |
+|---|---|
+| **Quién guarda el almacén y dónde** | Jorge Manuel Gutiérrez Melgar, en su equipo, en la raíz del proyecto, donde lo lee `claves.properties`. Los dos ficheros están en `.gitignore` y no se han subido nunca al repositorio. Hay una copia del almacén en una carpeta privada de Google Drive compartida solo con los cuatro miembros del grupo |
+| **Qué pasa si esa persona no viene el día de la entrega** | Cualquiera de los otros tres descarga la copia de Drive, escribe su propio `claves.properties` con la contraseña y firma. Todos tienen el almacén y la contraseña, así que la entrega no depende de una sola persona |
+| **Dónde está la contraseña** | En el gestor de contraseñas de cada uno de los cuatro. Nunca junto al almacén: ni en la carpeta de Drive ni en el repositorio. Se pasó una sola vez por el chat del grupo y el mensaje se borró después de que los cuatro la guardaran |
+
+El riesgo que queda es el de cualquier secreto compartido: cuatro copias de la
+contraseña son cuatro sitios de los que puede salir. Lo aceptamos porque perder
+la clave es peor. Sin ella no se puede publicar ninguna actualización de la
+aplicación y habría que distribuir otra distinta.
 
 ---
 
