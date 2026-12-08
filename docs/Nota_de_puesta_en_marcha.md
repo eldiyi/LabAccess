@@ -167,3 +167,15 @@ en la lista como diferidos, con la hora del terminal.
 **Si aparece «No se ha podido conectar»:** el backend no está en marcha en el 8080,
 el emulador se ha reiniciado y falta repetir el apartado 2, o el certificado del
 backend no es el nuestro.
+
+## 4. Prueba de esta nota
+
+La escribió Jorge Manuel Gutiérrez Melgar. La ha seguido de principio a fin,
+con el APK y la carpeta del paquete, alguien que no la escribió:
+
+| | |
+|---|---|
+| **Probada por** | `PENDIENTE` |
+| **Fecha** | `PENDIENTE` |
+| **Equipo y emulador** | `PENDIENTE` |
+| **Resultado** | `PENDIENTE` |

@@ -4,7 +4,7 @@
 |---|---|
 | **Aplicación** | LabAccess, control de acceso a salas críticas (`es.uma.seguridad.labaccess`) |
 | **Equipo** | Jorge Manuel Gutiérrez Melgar, Ignacio Ferrer Téllez, Eduardo Jiliberto Cañizal y Pablo Cervantes Pardo |
-| **Estado** | Apartados 2 y 3 redactados (P3.1 y P3.2); 4 con la parte individual de P3.3; 1 y 5 con una primera versión |
+| **Estado** | Cerrado al terminar P3.3 (8 de diciembre de 2026): los cinco apartados completos, con la lista de verificación en 4.1 |
 | **Lector previsto** | Un grupo auditor que no conoce al equipo y no puede preguntarle |
 
 Este documento describe qué protege LabAccess, de quién, con qué medidas y qué
@@ -66,7 +66,7 @@ Lo que **existe** hoy, para no confundir al lector con lo previsto:
 > Revisado en P3.3: se mantienen los tres, con lo que el endurecimiento ha cambiado de cada uno.
 
 - **Ataques de hardware al terminal** (extracción del chip, canales laterales contra el TEE): exceden lo que se puede defender desde la aplicación. Además no se ha comprobado si la clave está respaldada por hardware (riesgo 5).
-- **Compromiso del servidor o de su base de datos**: el backend es el común de la asignatura y no es objeto de este proyecto. Sus fallos conocidos se declaran en el apartado 5 (riesgo 6).
+- **Compromiso del servidor o de su base de datos**: el backend es el común de la asignatura con las dos rutas del fichaje añadidas por el grupo (3.2), y no es objeto de este proyecto. Sus fallos conocidos se declaran en el apartado 5 (riesgo 6).
 - **Cadena de suministro de la tienda, del sistema operativo y de las bibliotecas**: se confía en la firma del sistema y en el código de las dependencias, que se ejecuta con los permisos de la aplicación. No se audita su código, pero sí se ha acotado: todas con versión fija, inventariadas (24 declaradas, 178 resueltas) y revisadas las que añaden superficie, como el receptor de `profileinstaller` y el permiso que trae `media3-common` ([inventario_dependencias.md](inventario_dependencias.md) y 4.6). El lector QR usa ZXing en lugar de ML Kit para no sumar servicios de Google con red.
 
 El adversario con root (1.3, número 3) sigue considerado, pero el endurecimiento
@@ -609,7 +609,7 @@ aplicación y habría que distribuir otra distinta.
 3. **Basta un toque al abrir la aplicación.** Una vez desbloqueada, la sesión sigue abierta hasta que se cierra o muere el proceso; el botón de inicio no la cierra.
 4. **El borrado de ficheros no es seguro a nivel físico**, aunque lo borrado ya estaba cifrado.
 5. **No se ha comprobado si la clave está respaldada por hardware.**
-6. **El servidor no comprueba la autorización.** `GET /api/elementos/{id}` devuelve registros de otros vigilantes y `GET /api/admin/usuarios` no comprueba el rol. Además guarda las contraseñas sin resumen ni sal. Es el backend común de la asignatura y no se ha modificado; la aplicación no puede compensarlo.
+6. **El servidor no comprueba la autorización.** `GET /api/elementos/{id}` devuelve registros de otros vigilantes y `GET /api/admin/usuarios` no comprueba el rol. Además guarda las contraseñas sin resumen ni sal. Son rutas heredadas del backend común, que el grupo no ha tocado: solo ha añadido las dos del fichaje, que sí comprueban el token, el formato y la autorización (3.2). La aplicación no puede compensarlo.
 7. **El contenido de un QR lo escribe cualquiera.** El permiso de cámara está justificado por el lector de credenciales (4.3). Quien imprima un QR y lo ponga delante del terminal solo consigue que la aplicación pregunte al servidor por un código de empleado con el formato correcto; todo lo demás se descarta sin mostrarlo (4.4). El QR no ficha nada sin que el vigilante lo confirme. El permiso `ACCESS_NETWORK_STATE` que traía CameraX por `media3-common` se ha retirado (4.3).
 8. **La ofuscación no oculta lo esencial.** El modelo de datos, la dirección del servidor, la ruta del enlace profundo, los textos de la interfaz y la medida de resiliencia se leen en el artefacto reducido (4.6 y 4.7). Se acepta porque ningún secreto depende de que no se lean.
 9. **`FLAG_SECURE` no protege de todo.** Lista y detalle no salen en recientes ni en capturas, pero se pueden fotografiar con otro teléfono y un servicio de accesibilidad lee el texto sin pasar por la imagen.
