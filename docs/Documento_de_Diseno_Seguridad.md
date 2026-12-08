@@ -384,14 +384,15 @@ dispositivos.
 > nuevo el 8 de diciembre de 2026 sobre la release con el fichaje con QR (rama
 > `docs/cierre-documento`). Esa release se firmó para medir con una clave de
 > prueba que no es la del grupo: el tamaño, las clases y los tiempos no dependen
-> de la clave. Al firmar con la clave del grupo (6.1) solo cambia el resumen de
-> `FIRMA_ESPERADA` (4.7). La custodia de esa clave está en 4.8.
+> de la clave. El artefacto entregado se firma con la clave del grupo, y lo único
+> que cambia es el resumen de `FIRMA_ESPERADA` (4.7). La custodia de esa clave
+> está en 4.8.
 
 ### 4.1 Lista de verificación
 
 | Punto | Estado | Justificación o riesgo asumido |
 |---|---|---|
-| El artefacto se firma con la clave del grupo, no con la de depuración | Parcial | Se firma con una clave de publicación propia (`claves-practica.jks`, configuración `publicacion` leída de `claves.properties`, los dos fuera de git), no con la de depuración. La clave del grupo se genera y se aplica en la parte de grupo (6.1) |
+| El artefacto se firma con la clave del grupo, no con la de depuración | Cumplido | Se firma con `claves-grupo.jks` (alias `grupo`, certificado `CN=LabAccess, OU=Grupo LabAccess SEM`, que no nombra a ninguna persona) mediante la configuración `publicacion`, que lee `claves.properties`. Los dos ficheros están fuera de git. Sin ellos, la release se construye sin firmar. Custodia en 4.8 |
 | El artefacto publicado no declara `android:debuggable` | Cumplido | El manifiesto fusionado de `release` no lo lleva. Se confirma desde dentro: la medida del apartado 4.7 distingue la release de la variante de depuración |
 | El artefacto publicado no lleva anclas de confianza de laboratorio | Cumplido | Ver 3.1: la release solo confía en las autoridades del sistema; `cert_laboratorio.pem` y `<debug-overrides>` viven en `src/debug` |
 | Ningún componente innecesario está exportado | Cumplido | Exportados: `MainActivity` (lanzador y enlace profundo, necesarios) y `ProfileInstallReceiver`, que trae `profileinstaller` y exige el permiso `DUMP`, que solo tienen el shell y el sistema. El resto (`InitializationProvider`, `MetadataHolderService` de CameraX, `MultiInstanceInvalidationService` de Room) lleva `exported="false"`. Ver 4.2 |
@@ -559,7 +560,7 @@ registra, no bloquea.**
 - **Por qué es tan fácil de encontrar.** R8 ha incorporado `Resiliencia` dentro de `MainActivity` (`Resiliencia -> R8$$REMOVED$$CLASS$$855`, con `comprobar` y `resumenDeLaFirma` dentro de `onCreate`), que es justo la clase que conserva su nombre. Ahí están en claro la etiqueta `RESILIENCIA`, los mensajes y el resumen esperado: buscar «RESILIENCIA» o «FIRMA» en jadx lleva directamente a ella.
 - **Lo que regala.** Escribe con `Log` en publicación, a propósito, para poder observarla. A cambio, el registro del terminal anuncia que la medida existe, su etiqueta y, cuando falla, los dos resúmenes que compara. Lo aceptamos porque el resumen del certificado es público (lo da `apksigner` a cualquiera con el APK) y la medida no protege ningún secreto.
 - **Qué pasa si alguien la elude.** Nada más: no hay ningún dato que dependa de ella. Descarta al atacante perezoso y deja rastro en el registro si se reempaqueta sin cuidado; no es una barrera. La protección real del canal y de los datos son el anclaje (apartado 3) y el cifrado ligado a la huella (apartado 2), que un artefacto modificado no hereda: la clave del Keystore no sale del terminal original.
-- **Límite para la consolidación.** `FIRMA_ESPERADA` es hoy el resumen del certificado de `claves-practica.jks`. Al firmar con la clave del grupo hay que cambiarlo, o dirá siempre «distinta».
+- **Resumen esperado.** `FIRMA_ESPERADA` es el resumen del certificado de la clave del grupo (`cb33d832…8b4aa5`, 4.8). Durante la parte individual era el de `claves-practica.jks`. Si algún día se firma con otra clave, hay que cambiarlo, o dirá siempre «distinta».
 
 ### 4.8 Custodia de la clave de firma
 
