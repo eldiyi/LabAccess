@@ -11,8 +11,8 @@ package es.uma.seguridad.labaccess.ui
         aplicación del terminal puede invocarlo. Trae el identificador de un
         registro.
      2. El código QR que lee la cámara. Cualquiera puede imprimir un QR y
-        ponerlo delante del terminal de la garita. Desde el fichaje con QR
-        trae el código de un empleado: appsegura://credencial/E000101.
+        ponerlo delante del terminal de la garita. Trae el código de un
+        empleado: appsegura://credencial/E000101.
 
    Las dos pasan por aquí, así que hay un único sitio donde se decide qué es
    un dato válido. NavType.IntType ya descarta lo que no es un entero en el

@@ -29,11 +29,7 @@ interface ColaFichajes {
 
     suspend fun cuantos(vigilante: String): Int
 
-    /**
-     * Cola que no guarda nada. Es la que se usa hasta que esté ColaFichajesRoom,
-     * y la que reciben las pruebas que no la necesitan. Con ella, un fichaje
-     * sin red se pierde.
-     */
+    /** Cola que no guarda nada, para las pruebas que no la necesitan. */
     object Vacia : ColaFichajes {
         override suspend fun encolar(vigilante: String, codigo: String, horaLocal: String) {}
         override suspend fun pendientes(vigilante: String): List<FichajePendiente> = emptyList()
@@ -43,23 +39,19 @@ interface ColaFichajes {
 }
 
 /* ==========================================================================
-   [Nacho · almacenamiento local] LA COLA DE VERDAD
+   COLA SOBRE LA BASE CIFRADA
 
    Guarda los pendientes en la tabla fichajes_pendientes de la base cifrada
-   con SQLCipher (datos/BaseDatos.kt). No añade ninguna clave ni ningún
-   fichero nuevo: hereda la protección y el ciclo de vida de P3.1.
+   con SQLCipher (datos/BaseDatos.kt): hereda su protección y su ciclo de vida.
 
-   - La base solo existe con la sesión desbloqueada. proveedorDao devuelve
-     null si no lo está, igual que para los registros: entonces no hay
-     pendientes que leer (0, lista vacía) y encolar FALLA en vez de fingir
-     que guarda, para que el repositorio no responda «Pendiente» en falso.
-   - Cada consulta filtra por vigilante: los pendientes de uno nunca salen
-     en la cola de otro ni se envían con su token.
-   - Traspaso tras un 401: si vuelve a entrar el MISMO vigilante, SesionLocal
-     ha sacado sus pendientes de la base anterior antes de borrarla (la
-     contraseña de SQLCipher es nueva en cada sesión). tomarTraspaso los
-     entrega una sola vez y aquí se escriben en la base nueva, en el primer
-     uso de la cola por ese vigilante.
+   - Sin sesión desbloqueada proveedorDao devuelve null: no hay pendientes
+     (0, lista vacía) y encolar falla en vez de fingir que guarda, para que
+     el repositorio no responda «Pendiente» en falso.
+   - Cada consulta filtra por vigilante.
+   - Traspaso tras un 401: si vuelve a entrar el mismo vigilante, SesionLocal
+     ha sacado sus pendientes de la base anterior antes de borrarla.
+     tomarTraspaso los entrega una sola vez y aquí se escriben en la base
+     nueva, en el primer uso de la cola.
    ========================================================================== */
 class ColaFichajesRoom(
     private val proveedorDao: () -> FichajePendienteDao?,

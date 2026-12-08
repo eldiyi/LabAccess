@@ -46,7 +46,7 @@ fun PantallaLista(
     VentanaSegura()
 
     /*
-     * Fichaje con QR: al cerrar sesión se borra la base cifrada, y con ella la
+     * Al cerrar sesión se borra la base cifrada, y con ella la
      * cola. Si quedan fichajes sin enviar, se avisa antes de salir.
      */
     var avisoSalida by remember { mutableStateOf(false) }

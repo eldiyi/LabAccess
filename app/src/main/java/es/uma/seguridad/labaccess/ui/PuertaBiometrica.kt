@@ -36,8 +36,8 @@ import javax.crypto.Cipher
 /* ==========================================================================
    LA PUERTA BIOMÉTRICA
    Teoría: sesión 3.3, diapositivas 19 y 20.
-   P3.1 · Ignacio Ferrer Téllez. Parte de paso4/PuertaBiometrica.kt del
-   material; los cambios propios de LabAccess van marcados con [LabAccess].
+   P3.1 · Ignacio Ferrer Téllez. Los cambios propios de LabAccess van
+   marcados con [LabAccess].
 
    Fichero NUEVO del paso 4. Envuelve a la navegación: mientras la sesión
    guardada esté bloqueada, la aplicación no se muestra.
@@ -69,11 +69,7 @@ import javax.crypto.Cipher
 fun PuertaBiometrica(
     actividad: FragmentActivity,
     sesion: SesionLocal,
-    /**
-     * [Cierre] Qué hacer si el vigilante no quiere (o no puede) proteger la
-     * sesión recién iniciada. MainActivity pasa VistaModelo.salir(), que
-     * vacía las pantallas y borra la sesión: se vuelve al acceso.
-     */
+    /** Si el vigilante no quiere (o no puede) proteger la sesión: vuelve al acceso. */
     onCancelarGuardado: () -> Unit,
     contenido: @Composable () -> Unit
 ) {
@@ -93,10 +89,7 @@ fun PuertaBiometrica(
             explicacion = "Confirma con tu huella para guardar la sesión cifrada en este dispositivo.",
             textoBoton = "Confirmar",
             aviso = aviso,
-            /*
-             * [Cierre] Sin esta salida, un terminal sin huella o un vigilante que
-             * cancela se quedaban en esta pantalla hasta cerrar la aplicación.
-             */
+            // Salida para un terminal sin huella o un vigilante que cancela.
             textoSecundario = "Cancelar y volver al acceso",
             onSecundario = {
                 aviso = null
@@ -107,7 +100,7 @@ fun PuertaBiometrica(
                  * [LabAccess] Crear la clave falla si el terminal no tiene
                  * bloqueo de pantalla o ninguna huella registrada
                  * (InvalidAlgorithmParameterException: "At least one biometric
-                 * must be enrolled..."). En el material esto tumbaba la app.
+                 * must be enrolled...").
                  *
                  * DECISIÓN DE DISEÑO: LabAccess se NIEGA a guardar la sesión en
                  * un terminal sin biometría, en lugar de guardarla con menos
@@ -129,11 +122,10 @@ fun PuertaBiometrica(
                         cifrador = cifrador,
                         onCorrecta = { autorizado ->
                             /*
-                             * [Cierre] Cifrar puede fallar aún con la huella
-                             * correcta (almacén de claves ocupado, clave
-                             * invalidada en ese instante). Llega en el hilo
-                             * principal: sin este try la aplicación se cerraba.
-                             * La sesión sigue pendiente y se puede reintentar.
+                             * Cifrar puede fallar aún con la huella correcta
+                             * (almacén ocupado, clave invalidada en ese
+                             * instante). La sesión sigue pendiente y se puede
+                             * reintentar.
                              */
                             try {
                                 sesion.completarGuardado(autorizado)

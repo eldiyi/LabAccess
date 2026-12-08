@@ -36,7 +36,6 @@ object Registro {
         if (BuildConfig.DEBUG) Log.d(etiqueta, mensaje)
     }
 
-    // [LabAccess] SesionLocal usaba Log.i: mismo criterio, sólo en depuración.
     fun i(etiqueta: String, mensaje: String) {
         if (BuildConfig.DEBUG) Log.i(etiqueta, mensaje)
     }

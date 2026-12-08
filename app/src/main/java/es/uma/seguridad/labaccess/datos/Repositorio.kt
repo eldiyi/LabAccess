@@ -19,8 +19,8 @@ import javax.net.ssl.SSLException
 
    Es la ÚNICA puerta de acceso a los datos. La interfaz no sabe si la
    información viene de la red o de la base de datos local, y no debe saberlo.
-   Cuando en el Bloque III se añada cifrado o anclaje de certificados se hará
-   aquí y en el cliente de red, nunca en las pantallas.
+   El cifrado y el anclaje de certificados del Bloque III viven aquí y en el
+   cliente de red, nunca en las pantallas.
 
    Fíjate en que todo el trabajo va dentro de withContext(Dispatchers.IO): es
    la regla de la sesión 2.4.5, nada de red ni de disco en el hilo principal.
@@ -29,17 +29,12 @@ import javax.net.ssl.SSLException
 class Repositorio(
     private val api: ApiServicio,
     private val sesion: AlmacenSesion,
-    /*
-     * Fichaje con QR: cola cifrada para los fichajes hechos sin red. Lleva
-     * valor por defecto para que las pruebas que no la usan no cambien, y va
-     * antes de proveedorDao para no romper la lambda final de las llamadas.
-     */
+    /* Cola cifrada para los fichajes hechos sin red. */
     private val cola: ColaFichajes = ColaFichajes.Vacia,
     /*
-     * [P3.1] Antes se recibía el DAO ya construido. Ahora la base de datos
-     * está cifrada con una contraseña que sólo existe tras desbloquear la
-     * sesión con la huella, así que se pide cuando hace falta. Devuelve null
-     * si la sesión no está abierta.
+     * [P3.1] La base de datos está cifrada con una contraseña que sólo existe
+     * tras desbloquear la sesión con la huella, así que se pide cuando hace
+     * falta. Devuelve null si la sesión no está abierta.
      */
     private val proveedorDao: () -> RegistroAccesoDao?
 ) {
@@ -58,24 +53,8 @@ class Repositorio(
             try {
                 val respuesta = api.login(PeticionLogin(usuario, clave))
 
-                /* ----------------------------------------------------------
-                   EL REGISTRO DELIBERADO
-
-                   Esta línea es el ejemplo de la sesión 2.4.3 puesto en una
-                   aplicación de verdad. RespuestaLogin es una clase de datos,
-                   así que su toString() lo genera el compilador e incluye
-                   TODOS los campos... incluido el token.
-
-                   Nadie ha escrito «imprime el token»: han escrito «imprime
-                   el objeto». El resultado es el mismo.
-
-                   En la sección 5.1 lo verás en logcat. Después prueba a
-                   comentar esta línea, vuelve a ejecutar y comprueba que el
-                   token desaparece: así demuestras la causa en lugar de
-                   suponerla.
-                   ---------------------------------------------------------- */
-                // [P3.1 · paso 2a] Antes: Log.d("Repositorio", "Login correcto: $respuesta"),
-                // que volcaba el token entero vía el toString() de la data class.
+                // [P3.1 · paso 2a] Nunca se registra el objeto: el toString() de
+                // la data class incluiría el token.
                 Registro.d("Repositorio", "Login correcto")
 
                 sesion.guardarSesion(respuesta.token, respuesta.usuario)
@@ -94,7 +73,7 @@ class Repositorio(
                     else -> EstadoUi.Error(MotivoError.Desconocido)
                 }
             } catch (e: SSLException) {
-                // [Cierre] Certificado no anclado o error TLS: no es falta de red.
+                // Certificado no anclado o error TLS: no es falta de red.
                 Registro.w("Repositorio", "Fallo TLS al iniciar sesión: ${e.javaClass.simpleName}")
                 EstadoUi.Error(MotivoError.ConexionNoSegura)
             } catch (e: IOException) {
@@ -140,8 +119,7 @@ class Repositorio(
             // [P3.1] La base de datos cifrada sólo existe con la sesión abierta
             val dao = proveedorDao()
 
-            // Envía primero los fichajes encolados sin red de este vigilante para
-            // que la lista que devuelve el servidor ya los incluya.
+            // Primero los fichajes encolados, para que la lista ya los incluya.
             sincronizarPendientes()
 
             try {
@@ -169,9 +147,9 @@ class Repositorio(
                 leerCopiaLocalOSinConexion(dao, vigilante)
             } catch (e: SSLException) {
                 /*
-                 * [Cierre] Con un fallo TLS NO se enseña la copia local: el
-                 * vigilante vería datos de antes como si la conexión fuera bien,
-                 * justo cuando puede haber alguien en medio. Se le dice.
+                 * Con un fallo TLS no se enseña la copia local: el vigilante
+                 * vería datos de antes como si la conexión fuera bien, justo
+                 * cuando puede haber alguien en medio.
                  */
                 Registro.w("Repositorio", "Fallo TLS al obtener registros: ${e.javaClass.simpleName}")
                 EstadoUi.Error(MotivoError.ConexionNoSegura)
@@ -242,11 +220,7 @@ class Repositorio(
                 Registro.w("Repositorio", "Fallo TLS al obtener registro: ${e.javaClass.simpleName}")
                 EstadoUi.Error(MotivoError.ConexionNoSegura)
             } catch (e: IOException) {
-                /*
-                 * [Cierre] Sin red, el detalle sale de la misma copia local
-                 * cifrada que enseña la lista, y solo si es de este vigilante.
-                 * Antes la lista se veía sin red pero cada registro no.
-                 */
+                // Sin red, el detalle sale de la copia local, como la lista.
                 leerUnoDeCopiaLocal(id) ?: EstadoUi.Error(MotivoError.SinConexion)
             } catch (e: Exception) {
                 Registro.w("Repositorio", "Fallo al obtener registro: ${e.javaClass.simpleName}")
@@ -290,7 +264,6 @@ class Repositorio(
                     }
                 }
             } catch (e: SSLException) {
-                // [Cierre] Sin la opción de guardar sin conexión: no falta la red.
                 Registro.w("Repositorio", "Fallo TLS al consultar empleado: ${e.javaClass.simpleName}")
                 EstadoUi.Error(MotivoError.ConexionNoSegura)
             } catch (e: IOException) {
@@ -334,7 +307,7 @@ class Repositorio(
                     }
                 }
             } catch (e: SSLException) {
-                // Un fallo TLS / anclaje no es falta de red: nunca se encola.
+                // Un fallo TLS no es falta de red: nunca se encola.
                 Registro.w("Repositorio", "Fallo TLS al fichar: ${e.javaClass.simpleName}")
                 EstadoUi.Error(MotivoError.ConexionNoSegura)
             } catch (e: SocketTimeoutException) {
@@ -382,8 +355,7 @@ class Repositorio(
                             PeticionFichaje(codigo = item.codigo, horaLocal = item.horaLocal)
                         )
                         enviados++
-                        // Si no se puede quitar, se para: seguir enviando con la
-                        // cola en un estado que no corresponde no tiene sentido.
+                        // Si no se puede quitar, se para: la cola ya no refleja lo enviado.
                         if (!quitarDeCola(item.id)) break
                     } catch (e: HttpException) {
                         when (e.code()) {
@@ -436,11 +408,8 @@ class Repositorio(
     /**
      * Cierra la sesión.
      *
-     * [P3.1] SesionLocal.cerrarSesion() borra ahora TODO lo del vigilante en el
-     * dispositivo: secretos en memoria, preferencias y el fichero de la base de
-     * datos cifrada con su -wal y su -shm. Antes sólo se vaciaban las
-     * preferencias y los registros se quedaban en disco, en claro, para el
-     * siguiente vigilante del relevo.
+     * [P3.1] Borra todo lo del vigilante en el dispositivo: secretos en
+     * memoria, preferencias y la base de datos cifrada con su -wal y su -shm.
      */
     suspend fun cerrarSesion() {
         withContext(Dispatchers.IO) {

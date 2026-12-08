@@ -51,8 +51,7 @@ import java.util.concurrent.Executors
    LECTOR DE CÓDIGOS QR · P3.3 (permiso peligroso justificado)
    Responsable: Pablo Cervantes Pardo.
 
-   Es la función que justifica android.permission.CAMERA. Hasta P3.3 el
-   permiso se pedía desde el listado y nada lo usaba; ahora:
+   Es la función que justifica android.permission.CAMERA:
 
    - Se pide AQUÍ, en contexto: sólo cuando el vigilante pulsa «Escanear QR».
      Quien no escanee nunca no verá nunca el diálogo del permiso.
@@ -64,11 +63,10 @@ import java.util.concurrent.Executors
      ImageAnalysis (en memoria, fotograma a fotograma). No hay ImageCapture,
      ni ficheros, ni red: ZXing decodifica en el propio terminal.
    - Lo leído es una entrada externa y se valida en EntradaExterna.codigoDesdeQr.
-     Desde el fichaje con QR, el QR es la credencial de un empleado y solo
-     lleva su código. Un QR válido NO lanza ningún Intent ni ficha nada: navega
-     dentro de la aplicación a la pantalla de la credencial, que pregunta al
-     servidor quién es y espera a que el vigilante confirme la entrada o la
-     salida. Un QR no autoriza nada por sí mismo.
+     El QR es la credencial de un empleado y solo lleva su código. Un QR válido
+     NO lanza ningún Intent ni ficha nada: navega a la pantalla de la
+     credencial, que pregunta al servidor quién es y espera a que el vigilante
+     confirme. Un QR no autoriza nada por sí mismo.
    ========================================================================== */
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -93,11 +91,8 @@ fun PantallaEscaner(
     }
 
     /*
-     * [Cierre] Si el vigilante activa la cámara en Ajustes («Abrir ajustes») y
-     * vuelve, la pantalla tiene que enterarse: se comprueba el permiso cada vez
-     * que vuelve al primer plano. Antes seguía pidiendo abrir los ajustes hasta
-     * salir del lector y volver a entrar. También al revés: si lo quita en
-     * Ajustes, la vista de la cámara deja de mostrarse.
+     * El permiso se vuelve a comprobar cada vez que la pantalla vuelve al
+     * primer plano: el vigilante puede concederlo o quitarlo en Ajustes.
      */
     val cicloDeVidaPantalla = LocalLifecycleOwner.current
     DisposableEffect(cicloDeVidaPantalla) {
@@ -308,10 +303,9 @@ private fun VistaCamara(modifier: Modifier, onLeido: (String) -> Unit) {
         val futuro = ProcessCameraProvider.getInstance(contexto)
         var proveedor: ProcessCameraProvider? = null
         /*
-         * [Cierre] Si el vigilante sale del lector antes de que la cámara esté
-         * lista, onDispose llega antes que este listener: el ejecutor ya está
-         * cerrado y enganchar la cámara a él podía tumbar la aplicación. Los
-         * dos corren en el hilo principal, así que basta con esta marca.
+         * Si se sale del lector antes de que la cámara esté lista, onDispose
+         * llega antes que este listener y el ejecutor ya está cerrado. Los dos
+         * corren en el hilo principal, así que basta con esta marca.
          */
         var cerrado = false
 

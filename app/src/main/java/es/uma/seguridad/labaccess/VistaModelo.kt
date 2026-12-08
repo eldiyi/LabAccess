@@ -99,9 +99,7 @@ class VistaModelo(private val repositorio: Repositorio) : ViewModel() {
     /**
      * Sesión caducada (401). Devuelve las pantallas a Reposo, como salir(), pero
      * NO cierra la sesión local: si vuelve a entrar el mismo vigilante, sus
-     * fichajes sin enviar pasan a la base nueva (SesionLocal.tomarTraspaso); si
-     * entra otro, guardarSesion los borra con la base anterior. Con salir() se
-     * perderían al momento.
+     * fichajes sin enviar pasan a la base nueva (SesionLocal.tomarTraspaso).
      */
     fun volverAEntrar() {
         _estadoLogin.value = EstadoUi.Reposo
@@ -125,11 +123,9 @@ class VistaModelo(private val repositorio: Repositorio) : ViewModel() {
      */
     fun salir() {
         /*
-         * [P3.1] Los estados se vacían ANTES de cerrar la sesión. Con la puerta
-         * biométrica, cerrar la sesión hace que la navegación se recomponga
-         * desde cero; si estadoLogin siguiera en Exito en ese momento, la
-         * pantalla de acceso saltaría sola al listado. Además, así los datos
-         * del vigilante dejan de estar en el estado de la interfaz cuanto antes.
+         * [P3.1] Los estados se vacían ANTES de cerrar la sesión: cerrarla
+         * recompone la navegación desde cero, y si estadoLogin siguiera en
+         * Exito la pantalla de acceso saltaría sola al listado.
          */
         _estadoLogin.value = EstadoUi.Reposo
         _estadoLista.value = EstadoUi.Reposo

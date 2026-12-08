@@ -11,7 +11,11 @@
 
 ---
 
-> **Estado (fin del Bloque II):** proyecto base del equipo, con acceso, listado, detalle, persistencia, red y permiso de cámara, funcionando contra el backend de la asignatura. Es **insegura a propósito** hasta el Bloque III. Para compilarla, consulta la [sección 6](#6-proyecto-base-del-equipo-bloque-ii).
+> **Estado (fin del Bloque III, entrega del 8 de diciembre de 2026):** versión que se entrega para la auditoría del Bloque IV. La sesión se guarda cifrada y se desbloquea con la huella, la copia local va en una base SQLCipher, todo el tráfico va por HTTPS con anclaje de clave pública, y el lector QR permite fichar entradas y salidas, con una cola cifrada para cuando no hay red. La versión de publicación se firma con la clave del grupo y se reduce con R8.
+>
+> * Qué se protege, cómo y qué riesgos se asumen: [documento de diseño de seguridad](docs/Documento_de_Diseno_Seguridad.md).
+> * Cómo arrancar el backend del grupo, preparar el emulador y entrar: [nota de puesta en marcha](docs/Nota_de_puesta_en_marcha.md).
+> * La [sección 6](#6-proyecto-base-del-equipo-bloque-ii) describe el punto de partida del Bloque II (HTTP y sin protecciones) y se conserva como referencia.
 
 ---
 

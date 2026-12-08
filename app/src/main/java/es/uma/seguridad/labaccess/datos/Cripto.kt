@@ -21,10 +21,6 @@ import javax.crypto.spec.GCMParameterSpec
    modo, un tamaño y unas condiciones de uso. La aplicación le pide al
    Android Keystore que cree la clave y recibe una referencia; el material no
    sale nunca del almacén del sistema (TEE/StrongBox cuando existe).
-
-   Partimos del Cripto.kt del material de P3.1, ya con las condiciones del
-   paso 4, y le añadimos una única función propia de LabAccess:
-   generarClaveBaseDatos(), para la contraseña aleatoria de SQLCipher.
    ========================================================================== */
 
 object Cripto {

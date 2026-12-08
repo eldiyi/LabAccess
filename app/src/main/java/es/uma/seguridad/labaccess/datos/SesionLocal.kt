@@ -118,11 +118,9 @@ class SesionLocal private constructor(contexto: Context) : AlmacenSesion {
         prepararTraspaso(usuario)
         BaseDatos.cerrarYBorrar(contextoApp)
         /*
-         * [Fichaje con QR · Nacho] El paquete de la sesión anterior se retira ya,
-         * no cuando se proteja la nueva. Apunta a una base que acaba de
-         * borrarse; si se dejara y el proceso muriera antes de la huella, al
-         * volver se desbloquearía la sesión vieja contra una base que no le
-         * corresponde.
+         * El paquete de la sesión anterior se retira ya: apunta a una base que
+         * acaba de borrarse, y si el proceso muriera antes de la huella se
+         * desbloquearía la sesión vieja contra una base que no le corresponde.
          */
         preferencias.edit().remove(CLAVE_DATOS).commit()
         olvidarClaveBd()
@@ -227,16 +225,13 @@ class SesionLocal private constructor(contexto: Context) : AlmacenSesion {
     }
 
     /* ----------------------------------------------------------------------
-       [Fichaje con QR · Nacho] TRASPASO DE LA COLA TRAS UN 401
+       TRASPASO DE LA COLA TRAS UN 401
 
-       Cada inicio de sesión borra la base y estrena contraseña (relevo de
-       turno). Si el servidor caduca el token y el MISMO vigilante vuelve a
-       entrar, sus fichajes sin enviar no deben perderse: se leen de la base
-       vieja, mientras aún tenemos su contraseña en memoria, se guardan en
-       memoria y ColaFichajesRoom los escribe en la base nueva en su primer
-       uso. Si entra OTRO vigilante, se pierden (documento de diseño, 2.5).
-       También se pierden si el proceso muere entre ese nuevo inicio de sesión
-       y su primer uso de la cola: solo viven en memoria.
+       Cada inicio de sesión borra la base y estrena contraseña. Si el mismo
+       vigilante vuelve a entrar, sus fichajes sin enviar se leen de la base
+       vieja mientras aún está su contraseña en memoria, y ColaFichajesRoom
+       los escribe en la base nueva en su primer uso. Si entra otro vigilante,
+       o el proceso muere antes de ese uso, se pierden (documento de diseño, 2.5).
        ---------------------------------------------------------------------- */
 
     private val cerrojoTraspaso = Any()
