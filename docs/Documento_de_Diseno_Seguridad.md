@@ -178,10 +178,14 @@ contraseña nueva.
 | Se registra una huella nueva con sesión guardada | La clave queda invalidada. Se borran sesión, base de datos y clave, y se vuelve al acceso |
 | Se registra una huella nueva sin sesión guardada | Al proteger la siguiente sesión se detecta la clave invalidada, se destruye y se crea otra |
 | Se retira el bloqueo de pantalla | El sistema destruye la clave: igual que el caso anterior |
-| Terminal sin huella ni bloqueo | La aplicación se niega a guardar la sesión y lo avisa, en lugar de cerrarse o guardar sin cifrar |
+| Terminal sin huella ni bloqueo | La aplicación se niega a guardar la sesión y lo avisa, en lugar de cerrarse o guardar sin cifrar. «Cancelar y volver al acceso» borra la sesión recién iniciada y vuelve al acceso |
 | Se cancela el diálogo al desbloquear | Se queda en la puerta con un aviso, sin mostrar datos |
-| Se cancela el diálogo al proteger la sesión | La sesión sigue solo en memoria y la interfaz no se muestra. Si muere el proceso no queda nada en disco |
+| Se cancela el diálogo al proteger la sesión | La sesión sigue solo en memoria y la interfaz no se muestra. Se puede reintentar o volver al acceso, que la borra. Si muere el proceso no queda nada en disco |
+| Falla el cifrado después de una huella correcta | Se avisa y la sesión sigue pendiente de proteger, sin cerrar la aplicación ni guardar nada |
 | El paquete cifrado se ha manipulado | GCM lo detecta: se descarta todo y se vuelve a pedir el acceso |
+| Sin red al abrir un registro | Se muestra desde la copia local cifrada, como la lista, y solo si es de este vigilante |
+| Fallo TLS o de anclaje (`SSLException`) | «La conexión con el servidor no es segura». No se muestra la copia local ni se encola ningún fichaje: puede haber alguien en medio (3.2) |
+| Sesión caducada (401) en el detalle | Se vuelve al acceso sin cerrar la sesión local, como en la lista y en la credencial |
 | Fichaje sin red con la sesión bloqueada | No se encola: la cola falla y se muestra un error. Nada se guarda sin cifrar |
 | Se agota el tiempo de espera al fichar | No se encola, porque pudo registrarse. Se muestra un error y «Reintentar» vuelve a consultar al empleado: el botón dice ENTRADA o SALIDA según lo que tenga el servidor |
 | Falla la escritura de los pendientes traspasados tras un 401 | Vuelven a memoria y se escriben en el siguiente uso de la cola |
@@ -292,7 +296,7 @@ Los endpoints añadidos para el fichaje con QR pasan por el mismo cliente
 
 - **`GET /api/empleados/{codigo}`**: consulta los datos de la credencial (`nombre`, `departamento`, `autorizado`, `dentro`). Exige `Authorization: Bearer <token>`, valida en el servidor el formato `^E[0-9]{6}$` y devuelve errores genéricos (`404` tanto si el código no existe como si el formato no es válido).
 - **`POST /api/fichajes`**: registra la entrada o la salida (`{"codigo", "hora_local"}`). Exige `Authorization: Bearer <token>`, deriva el vigilante exclusivamente del token, comprueba `autorizado` (`403` si no procede), decide `ENTRADA` o `SALIDA` y asigna la hora del servidor; cuando llega `hora_local` desde la cola sin red, marca el fichaje como diferido y conserva `hora_recepcion`.
-- **Fallo de anclaje frente a falta de red:** en `datos/Repositorio.kt`, una `SSLException` (certificado no anclado o error TLS) no se encola nunca como fichaje pendiente, a diferencia de una caída de red (`IOException`). Un tiempo de espera agotado (`SocketTimeoutException`) tampoco se encola, porque el servidor pudo haberlo registrado (2.3).
+- **Fallo de anclaje frente a falta de red:** en `datos/Repositorio.kt`, una `SSLException` (certificado no anclado o error TLS) se trata aparte de una caída de red (`IOException`). El vigilante ve «La conexión con el servidor no es segura» (`MotivoError.ConexionNoSegura`), no «no se ha podido conectar»; la lista y el detalle no recurren a la copia local, para que no parezca que todo va bien; y no se encola nunca como fichaje pendiente. Comprobado en el emulador con la release y un certificado firmado por nuestra autoridad pero con otra clave: aviso de conexión no segura, ningún dato en pantalla y ninguna petición registrada en el servidor. Un tiempo de espera agotado (`SocketTimeoutException`) tampoco se encola, porque el servidor pudo haberlo registrado (2.3).
 
 ### 3.3 Decisión sobre el anclaje en producción
 
@@ -500,7 +504,7 @@ reducía. Se quitó esa línea: R8 trabaja ahora sobre toda la aplicación.
 | Medida | Sin reducir | Con R8 |
 |---|---|---|
 | Tamaño del APK firmado | 56,4 MB | 26,3 MB |
-| Clases en los `.dex` | 25 009 | 4 488 |
+| Clases en los `.dex` | 25 009 | 4 488 (4 494 tras los arreglos del cierre) |
 | Ficheros `.java` que saca jadx | 11 485 | 4 437 |
 | Paquete `es.uma.seguridad.labaccess` legible en jadx | Entero (67 ficheros) | Solo `MainActivity`, `datos/BaseDatos` (y `_Impl`) y `modelo/*`; el resto en `defpackage/` con nombres como `k20` (`ClienteRed`), `nf2` (`Repositorio`), `y20` (`ColaFichajesRoom`) o `nn0` (`EntradaExterna`) |
 
@@ -509,7 +513,9 @@ columnas salen del mismo código y solo cambia `optimization { enable }` en
 `app/build.gradle.kts`, para que la única diferencia sea la optimización. Las
 clases se cuentan en la cabecera de cada `.dex` (`class_defs_size`). Los
 ficheros, en la salida de `jadx -d`. Tras el P3.3 las cifras eran 56,1 MB y
-26,1 MB, y 11 463 y 4 318 ficheros: el fichaje con QR apenas las mueve.
+26,1 MB, y 11 463 y 4 318 ficheros: el fichaje con QR apenas las mueve. Los
+arreglos de la revisión final (2.5 y 3.2) dejan el tamaño en 26,3 MB y suman
+6 clases; el resto de las cifras no se ha vuelto a medir.
 
 **Reglas de conservación** (`app/src/main/keepRules/reglas.keep`):
 

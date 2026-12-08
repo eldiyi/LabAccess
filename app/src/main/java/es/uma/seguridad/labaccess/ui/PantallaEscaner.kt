@@ -33,6 +33,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.content.ContextCompat
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.google.zxing.BarcodeFormat
 import com.google.zxing.BinaryBitmap
@@ -88,6 +90,26 @@ fun PantallaEscaner(
         // que el vigilante marcó «no volver a preguntar» (o lo denegó dos veces).
         denegadoParaSiempre = !resultado &&
             contexto.actividad()?.shouldShowRequestPermissionRationale(Manifest.permission.CAMERA) == false
+    }
+
+    /*
+     * [Cierre] Si el vigilante activa la cámara en Ajustes («Abrir ajustes») y
+     * vuelve, la pantalla tiene que enterarse: se comprueba el permiso cada vez
+     * que vuelve al primer plano. Antes seguía pidiendo abrir los ajustes hasta
+     * salir del lector y volver a entrar. También al revés: si lo quita en
+     * Ajustes, la vista de la cámara deja de mostrarse.
+     */
+    val cicloDeVidaPantalla = LocalLifecycleOwner.current
+    DisposableEffect(cicloDeVidaPantalla) {
+        val observador = LifecycleEventObserver { _, evento ->
+            if (evento == Lifecycle.Event.ON_RESUME) {
+                val ahora = tienePermisoCamara(contexto)
+                concedido = ahora
+                if (ahora) denegadoParaSiempre = false
+            }
+        }
+        cicloDeVidaPantalla.lifecycle.addObserver(observador)
+        onDispose { cicloDeVidaPantalla.lifecycle.removeObserver(observador) }
     }
 
     Scaffold(
@@ -285,8 +307,16 @@ private fun VistaCamara(modifier: Modifier, onLeido: (String) -> Unit) {
         val ejecutor: ExecutorService = Executors.newSingleThreadExecutor()
         val futuro = ProcessCameraProvider.getInstance(contexto)
         var proveedor: ProcessCameraProvider? = null
+        /*
+         * [Cierre] Si el vigilante sale del lector antes de que la cámara esté
+         * lista, onDispose llega antes que este listener: el ejecutor ya está
+         * cerrado y enganchar la cámara a él podía tumbar la aplicación. Los
+         * dos corren en el hilo principal, así que basta con esta marca.
+         */
+        var cerrado = false
 
         futuro.addListener({
+            if (cerrado) return@addListener
             val p = futuro.get()
             proveedor = p
 
@@ -310,6 +340,7 @@ private fun VistaCamara(modifier: Modifier, onLeido: (String) -> Unit) {
         }, ContextCompat.getMainExecutor(contexto))
 
         onDispose {
+            cerrado = true
             proveedor?.unbindAll()
             ejecutor.shutdown()
         }

@@ -166,6 +166,23 @@ fun Navegacion(
              * ni se escribe en el título.
              */
             val id = EntradaExterna.idRegistro(entrada.arguments?.getInt("id") ?: 0)
+
+            /*
+             * [Cierre] Sesión caducada (401) en el detalle: se vuelve al login
+             * como en la lista y en la credencial, sin cerrar la sesión local.
+             * Antes solo salía el aviso y, al volver atrás, la lista seguía
+             * enseñando los datos de antes.
+             */
+            val sesionCaducada = (estadoDetalle as? EstadoUi.Error)?.motivo == MotivoError.SesionCaducada
+            LaunchedEffect(sesionCaducada) {
+                if (sesionCaducada) {
+                    vistaModelo.volverAEntrar()
+                    navController.navigate("login") {
+                        popUpTo(navController.graph.id) { inclusive = true }
+                    }
+                }
+            }
+
             PantallaDetalle(
                 id = id,
                 estado = estadoDetalle,

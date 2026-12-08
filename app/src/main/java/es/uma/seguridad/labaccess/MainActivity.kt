@@ -77,7 +77,11 @@ class MainActivity : FragmentActivity() {
             LabAccessTheme {
                 val vistaModelo: VistaModelo = viewModel(factory = FabricaVistaModelo(repositorio))
 
-                PuertaBiometrica(actividad = this@MainActivity, sesion = sesion) {
+                PuertaBiometrica(
+                    actividad = this@MainActivity,
+                    sesion = sesion,
+                    onCancelarGuardado = { vistaModelo.salir() }
+                ) {
                     /*
                      * [LabAccess] Tras desbloquear con la huella la sesión ya está
                      * abierta en memoria: se entra directamente al listado en vez

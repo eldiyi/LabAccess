@@ -50,6 +50,13 @@ interface RegistroAccesoDao {
     @Query("SELECT * FROM registros_acceso WHERE vigilante = :vigilante ORDER BY fecha DESC")
     suspend fun obtenerDe(vigilante: String): List<RegistroAccesoEntidad>
 
+    /**
+     * [Cierre] Un registro de la copia local, solo si es de este vigilante.
+     * Lo usa el detalle cuando no hay red, igual que la lista.
+     */
+    @Query("SELECT * FROM registros_acceso WHERE id = :id AND vigilante = :vigilante")
+    suspend fun obtenerUnoDe(id: Int, vigilante: String): RegistroAccesoEntidad?
+
     /** Inserta una lista; si ya existe una fila con ese id, la reemplaza. */
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun guardar(registros: List<RegistroAccesoEntidad>)

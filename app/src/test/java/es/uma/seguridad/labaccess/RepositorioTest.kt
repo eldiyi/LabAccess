@@ -43,6 +43,8 @@ class RepositorioTest {
         val filas = inicial.associateBy { it.id }.toMutableMap()
         override suspend fun obtenerDe(vigilante: String): List<RegistroAccesoEntidad> =
             filas.values.filter { it.vigilante == vigilante }.sortedByDescending { it.fecha }
+        override suspend fun obtenerUnoDe(id: Int, vigilante: String): RegistroAccesoEntidad? =
+            filas[id]?.takeIf { it.vigilante == vigilante }
         override suspend fun guardar(registros: List<RegistroAccesoEntidad>) {
             registros.forEach { filas[it.id] = it }
         }
@@ -159,7 +161,7 @@ class RepositorioTest {
     }
 
     @Test
-    fun iniciarSesion_errorRedOPinning_devuelveSinConexion() = runBlocking {
+    fun iniciarSesion_sinRedDevuelveSinConexion_yPinningConexionNoSegura() = runBlocking {
         val repoRed = Repositorio(ApiFalsa(onLogin = { throw IOException("timeout") }), SesionFalsa()) { null }
         val repoPin = Repositorio(
             ApiFalsa(onLogin = { throw SSLPeerUnverifiedException("pin mismatch") }),
@@ -167,7 +169,7 @@ class RepositorioTest {
         ) { null }
 
         assertEquals(EstadoUi.Error(MotivoError.SinConexion), repoRed.iniciarSesion("ana", "x"))
-        assertEquals(EstadoUi.Error(MotivoError.SinConexion), repoPin.iniciarSesion("ana", "x"))
+        assertEquals(EstadoUi.Error(MotivoError.ConexionNoSegura), repoPin.iniciarSesion("ana", "x"))
     }
 
     // --- GET /api/elementos ---
@@ -259,7 +261,53 @@ class RepositorioTest {
         )
     }
 
+    @Test
+    fun obtenerRegistros_falloTls_devuelveConexionNoSeguraYNoSirveCache() = runBlocking {
+        val dao = DaoFalso(
+            listOf(RegistroAccesoEntidad(1, "Cache", "Sala A", "2026-12-01", vigilante = "ana"))
+        )
+        val sesion = SesionFalsa(token = "abc", usuario = "ana")
+        val api = ApiFalsa(onRegistros = { throw SSLPeerUnverifiedException("pin mismatch") })
+        val repo = Repositorio(api, sesion) { dao }
+
+        assertEquals(EstadoUi.Error(MotivoError.ConexionNoSegura), repo.obtenerRegistros())
+    }
+
     // --- GET /api/elementos/{id} y GET /api/perfil ---
+
+    @Test
+    fun obtenerRegistro_sinRed_usaCopiaLocalSoloDelVigilante() = runBlocking {
+        val dao = DaoFalso(
+            listOf(
+                RegistroAccesoEntidad(1, "Entrada Ana", "Sala A", "2026-12-01", vigilante = "ana"),
+                RegistroAccesoEntidad(2, "Entrada Luis", "Sala B", "2026-12-02", vigilante = "luis")
+            )
+        )
+        val sesion = SesionFalsa(token = "tok", usuario = "ana")
+        val repo = Repositorio(ApiFalsa(onRegistro = { _, _ -> throw IOException("sin red") }), sesion) { dao }
+
+        assertEquals(
+            EstadoUi.Exito(RegistroAcceso(1, "Entrada Ana", "Sala A", "2026-12-01")),
+            repo.obtenerRegistro(1)
+        )
+        // El de otro vigilante no sale de la copia local aunque esté en la base.
+        assertEquals(EstadoUi.Error(MotivoError.SinConexion), repo.obtenerRegistro(2))
+        assertEquals(EstadoUi.Error(MotivoError.SinConexion), repo.obtenerRegistro(99))
+    }
+
+    @Test
+    fun obtenerRegistro_falloTls_devuelveConexionNoSeguraSinCopiaLocal() = runBlocking {
+        val dao = DaoFalso(
+            listOf(RegistroAccesoEntidad(1, "Entrada Ana", "Sala A", "2026-12-01", vigilante = "ana"))
+        )
+        val sesion = SesionFalsa(token = "tok", usuario = "ana")
+        val repo = Repositorio(
+            ApiFalsa(onRegistro = { _, _ -> throw SSLPeerUnverifiedException("pin mismatch") }),
+            sesion
+        ) { dao }
+
+        assertEquals(EstadoUi.Error(MotivoError.ConexionNoSegura), repo.obtenerRegistro(1))
+    }
 
     @Test
     fun obtenerRegistro_manejaExito401404YSinRed() = runBlocking {
@@ -364,7 +412,7 @@ class RepositorioTest {
         assertEquals(EstadoUi.Error(MotivoError.SesionCaducada), repo401.consultarEmpleado("E000101"))
         assertEquals(EstadoUi.Error(MotivoError.Desconocido), repo500.consultarEmpleado("E000101"))
         assertEquals(EstadoUi.Error(MotivoError.SinConexion), repoRed.consultarEmpleado("E000101"))
-        assertEquals(EstadoUi.Error(MotivoError.SinConexion), repoPin.consultarEmpleado("E000101"))
+        assertEquals(EstadoUi.Error(MotivoError.ConexionNoSegura), repoPin.consultarEmpleado("E000101"))
     }
 
     // --- POST /api/fichajes ---
@@ -425,7 +473,7 @@ class RepositorioTest {
     }
 
     @Test
-    fun fichar_falloTlsOPinning_devuelveSinConexionYNoEncola() = runBlocking {
+    fun fichar_falloTlsOPinning_devuelveConexionNoSeguraYNoEncola() = runBlocking {
         val sesion = SesionFalsa(token = "tok", usuario = "ana")
         val cola = ColaFalsa()
         val repo = Repositorio(
@@ -434,7 +482,7 @@ class RepositorioTest {
             cola
         ) { null }
 
-        assertEquals(EstadoUi.Error(MotivoError.SinConexion), repo.fichar("E000101"))
+        assertEquals(EstadoUi.Error(MotivoError.ConexionNoSegura), repo.fichar("E000101"))
         assertEquals(0, cola.cuantos("ana"))
     }
 

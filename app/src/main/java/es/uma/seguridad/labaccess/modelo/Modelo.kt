@@ -181,4 +181,12 @@ sealed interface MotivoError {
 
     /** Fichaje: el empleado existe pero no tiene acceso a la sala (403). */
     data object NoAutorizado : MotivoError
+
+    /**
+     * [Cierre] Hay red, pero la conexión TLS no se ha podido establecer: el
+     * certificado no es de una autoridad del sistema o su clave no es una de
+     * las ancladas (SSLException). Puede ser un intermediario. No es lo mismo
+     * que no tener red: no se muestra la copia local ni se encola nada.
+     */
+    data object ConexionNoSegura : MotivoError
 }

@@ -216,6 +216,7 @@ private fun ZonaFichaje(
             // consultar al empleado, el botón dice lo que toca según el
             // servidor (ENTRADA o SALIDA) y el vigilante confirma de nuevo.
             if (estadoFichaje.motivo == MotivoError.SinConexion ||
+                estadoFichaje.motivo == MotivoError.ConexionNoSegura ||
                 estadoFichaje.motivo == MotivoError.Desconocido
             ) {
                 OutlinedButton(
@@ -333,6 +334,7 @@ private fun BotonEscanearOtra(onEscanearOtra: () -> Unit) {
  */
 private fun mensajeDeErrorCredencial(motivo: MotivoError): String = when (motivo) {
     MotivoError.SinConexion -> "No se ha podido conectar. Inténtalo de nuevo."
+    MotivoError.ConexionNoSegura -> "La conexión con el servidor no es segura. Avisa al responsable del sistema."
     MotivoError.SesionCaducada -> "La sesión ha caducado. Vuelve a entrar."
     MotivoError.CredencialDesconocida -> "Credencial no reconocida."
     MotivoError.NoAutorizado -> "Esta persona no tiene acceso a la sala."

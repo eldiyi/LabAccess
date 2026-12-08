@@ -93,6 +93,10 @@ class Repositorio(
                     401, 404 -> EstadoUi.Error(MotivoError.CredencialesNoValidas)
                     else -> EstadoUi.Error(MotivoError.Desconocido)
                 }
+            } catch (e: SSLException) {
+                // [Cierre] Certificado no anclado o error TLS: no es falta de red.
+                Registro.w("Repositorio", "Fallo TLS al iniciar sesión: ${e.javaClass.simpleName}")
+                EstadoUi.Error(MotivoError.ConexionNoSegura)
             } catch (e: IOException) {
                 // No ha habido respuesta: red caída, backend apagado, dirección mal puesta
                 EstadoUi.Error(MotivoError.SinConexion)
@@ -163,6 +167,14 @@ class Repositorio(
                 }
                 Registro.w("Repositorio", "Error HTTP al obtener registros: ${e.code()}")
                 leerCopiaLocalOSinConexion(dao, vigilante)
+            } catch (e: SSLException) {
+                /*
+                 * [Cierre] Con un fallo TLS NO se enseña la copia local: el
+                 * vigilante vería datos de antes como si la conexión fuera bien,
+                 * justo cuando puede haber alguien en medio. Se le dice.
+                 */
+                Registro.w("Repositorio", "Fallo TLS al obtener registros: ${e.javaClass.simpleName}")
+                EstadoUi.Error(MotivoError.ConexionNoSegura)
             } catch (e: Exception) {
                 Registro.w("Repositorio", "Fallo al obtener registros: ${e.javaClass.simpleName}")
                 leerCopiaLocalOSinConexion(dao, vigilante)
@@ -204,6 +216,9 @@ class Repositorio(
                 401 -> EstadoUi.Error(MotivoError.SesionCaducada)
                 else -> EstadoUi.Error(MotivoError.Desconocido)
             }
+        } catch (e: SSLException) {
+            Registro.w("Repositorio", "Fallo TLS al obtener perfil: ${e.javaClass.simpleName}")
+            EstadoUi.Error(MotivoError.ConexionNoSegura)
         } catch (e: IOException) {
             EstadoUi.Error(MotivoError.SinConexion)
         } catch (e: Exception) {
@@ -223,13 +238,33 @@ class Repositorio(
                     401 -> EstadoUi.Error(MotivoError.SesionCaducada)
                     else -> EstadoUi.Error(MotivoError.Desconocido)
                 }
+            } catch (e: SSLException) {
+                Registro.w("Repositorio", "Fallo TLS al obtener registro: ${e.javaClass.simpleName}")
+                EstadoUi.Error(MotivoError.ConexionNoSegura)
             } catch (e: IOException) {
-                EstadoUi.Error(MotivoError.SinConexion)
+                /*
+                 * [Cierre] Sin red, el detalle sale de la misma copia local
+                 * cifrada que enseña la lista, y solo si es de este vigilante.
+                 * Antes la lista se veía sin red pero cada registro no.
+                 */
+                leerUnoDeCopiaLocal(id) ?: EstadoUi.Error(MotivoError.SinConexion)
             } catch (e: Exception) {
                 Registro.w("Repositorio", "Fallo al obtener registro: ${e.javaClass.simpleName}")
                 EstadoUi.Error(MotivoError.Desconocido)
             }
         }
+
+    /** El registro de la copia local de este vigilante, o null si no está. */
+    private suspend fun leerUnoDeCopiaLocal(id: Int): EstadoUi<RegistroAcceso>? {
+        val vigilante = sesion.obtenerUsuario() ?: return null
+        val fila = try {
+            proveedorDao()?.obtenerUnoDe(id, vigilante)
+        } catch (e: Exception) {
+            Registro.w("Repositorio", "Copia local no disponible")
+            null
+        } ?: return null
+        return EstadoUi.Exito(RegistroAcceso(fila.id, fila.persona, fila.detalle, fila.fecha))
+    }
 
     /* ----------------------------------------------------------------------
        FICHAJE CON QR (contrato común, docs/plan_fichaje_qr.md)
@@ -254,6 +289,10 @@ class Repositorio(
                         EstadoUi.Error(MotivoError.Desconocido)
                     }
                 }
+            } catch (e: SSLException) {
+                // [Cierre] Sin la opción de guardar sin conexión: no falta la red.
+                Registro.w("Repositorio", "Fallo TLS al consultar empleado: ${e.javaClass.simpleName}")
+                EstadoUi.Error(MotivoError.ConexionNoSegura)
             } catch (e: IOException) {
                 EstadoUi.Error(MotivoError.SinConexion)
             } catch (e: Exception) {
@@ -297,7 +336,7 @@ class Repositorio(
             } catch (e: SSLException) {
                 // Un fallo TLS / anclaje no es falta de red: nunca se encola.
                 Registro.w("Repositorio", "Fallo TLS al fichar: ${e.javaClass.simpleName}")
-                EstadoUi.Error(MotivoError.SinConexion)
+                EstadoUi.Error(MotivoError.ConexionNoSegura)
             } catch (e: SocketTimeoutException) {
                 Registro.w("Repositorio", "Tiempo agotado al fichar: no se encola")
                 EstadoUi.Error(MotivoError.SinConexion)
