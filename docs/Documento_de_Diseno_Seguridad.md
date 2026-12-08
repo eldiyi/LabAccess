@@ -467,7 +467,9 @@ ENTRADA» o «Registrar SALIDA». El fichaje solo se envía cuando el vigilante 
 confirma, después de comprobar que la persona que tiene delante es la de la
 pantalla. Si el servidor dice que no está autorizada, no se ofrece el botón.
 Tras registrar, el botón desaparece, de modo que un segundo toque no ficha dos
-veces. Al escanear varias credenciales seguidas, «Volver» desde el lector lleva
+veces, tampoco si se gira la pantalla: la credencial no se vuelve a consultar al
+recrearse la actividad, porque esa consulta borraría «Entrada registrada» y
+ofrecería el botón con la acción contraria. Al escanear varias credenciales seguidas, «Volver» desde el lector lleva
 siempre a la lista, nunca a la credencial de un empleado anterior: esa pantalla
 volvería a consultarlo y ofrecería fichar a alguien que ya no está delante. Sin red no se puede saber quién es: la pantalla lo dice y permite
 guardar el fichaje en la cola cifrada para enviarlo después, y entonces es el
@@ -480,7 +482,14 @@ y 3 de `LectorQrTest`, que generan un QR, lo decodifican con ZXing y lo pasan
 por la misma validación. Además, en el emulador las dos rondas de enlaces del
 material (un identificador válido, uno inexistente `999999`,
 `../../etc/passwd`, `-1` y un número de 20 cifras) sin ningún cierre; el `-1`
-ya no aparece en el registro del servidor.
+ya no aparece en el registro del servidor. Con la release y la cámara virtual del
+emulador, 8 de diciembre de 2026: la credencial autorizada ofrece «Registrar
+ENTRADA» y el servidor recibe un solo fichaje; la no autorizada no ofrece botón;
+`E999999` da «Credencial no reconocida»; y siete QR anómalos (URL ajena, enlace
+del detalle, minúsculas, parámetros, cifras árabes, 300 caracteres y espacio
+final) dan «Código no reconocido» sin ninguna petición al servidor. El permiso se
+comprobó denegado una vez, denegado para siempre («Abrir ajustes») y concedido
+desde Ajustes al volver al lector.
 
 Lo que esto **no** hace: decidir si el registro pertenece a este vigilante ni si
 el empleado puede entrar. Eso es autorización y vive en el servidor (riesgo 6).

@@ -9,6 +9,10 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextAlign
@@ -52,8 +56,19 @@ fun PantallaCredencial(
 ) {
     VentanaSegura()
 
-    // Una consulta por código: no se repite en cada redibujado.
-    LaunchedEffect(codigo) { if (codigo != null) onConsultar(codigo) }
+    /*
+     * Una consulta por credencial leída. Al girar la pantalla no se repite: la
+     * consulta nueva borraría «Entrada registrada» y volvería a ofrecer el
+     * botón, ahora con la acción contraria. Solo se repite si el estado se ha
+     * perdido (Reposo), por ejemplo si el sistema cerró el proceso.
+     */
+    var consultado by rememberSaveable(codigo) { mutableStateOf(false) }
+    LaunchedEffect(codigo) {
+        if (codigo != null && (!consultado || estadoEmpleado is EstadoUi.Reposo)) {
+            consultado = true
+            onConsultar(codigo)
+        }
+    }
 
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
