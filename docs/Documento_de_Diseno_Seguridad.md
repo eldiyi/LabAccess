@@ -83,6 +83,24 @@ fichajes en línea, que los enviados desde la cola lleguen marcados como diferid
 y que cada fichaje quede a nombre del vigilante del token. Lo que queda abierto se
 declara en el apartado 5.
 
+### 1.5 Diagramas del modelo de amenazas
+
+Los dos diagramas resumen este apartado junto con el 5. Son la versión para el
+documento de los que el grupo mantiene en Mermaid en
+[diagramas_labaccess.md](diagramas_labaccess.md), con el mismo contenido; ese
+fichero tiene además el modelo de dominio, el de datos y los casos de uso.
+
+![Modelo de amenazas: flujo de datos y fronteras de confianza](diagramas/modelo_amenazas.svg)
+
+*Figura 1. Flujo de datos con sus cuatro fronteras de confianza. Cada caja dice
+qué adversario la amenaza (A1 a A7, numerados como en 1.3) y con qué riesgo del
+apartado 5 se relaciona.*
+
+![Casos de desuso: ataques, usos amenazados y controles](diagramas/casos_desuso.svg)
+
+*Figura 2. Casos de desuso: qué ataque amenaza cada uso de la aplicación y qué
+control lo frena, con su estado.*
+
 ---
 
 ## 2. Datos en reposo
@@ -609,7 +627,7 @@ aplicación y habría que distribuir otra distinta.
 3. **Basta un toque al abrir la aplicación.** Una vez desbloqueada, la sesión sigue abierta hasta que se cierra o muere el proceso; el botón de inicio no la cierra.
 4. **El borrado de ficheros no es seguro a nivel físico**, aunque lo borrado ya estaba cifrado.
 5. **No se ha comprobado si la clave está respaldada por hardware.**
-6. **El servidor no comprueba la autorización.** `GET /api/elementos/{id}` devuelve registros de otros vigilantes y `GET /api/admin/usuarios` no comprueba el rol. Además guarda las contraseñas sin resumen ni sal. Son rutas heredadas del backend común, que el grupo no ha tocado: solo ha añadido las dos del fichaje, que sí comprueban el token, el formato y la autorización (3.2). La aplicación no puede compensarlo.
+6. **El servidor no comprueba la autorización.** `GET /api/elementos/{id}` devuelve registros de otros vigilantes y `GET /api/admin/usuarios` no comprueba el rol. Además guarda las contraseñas sin resumen ni sal, los tokens son predecibles (usuario y hora en Base64) y no caducan, no hay límite de intentos y el inicio de sesión dice si el usuario existe. Son debilidades heredadas del backend común, que el grupo no ha tocado: solo ha añadido las dos rutas del fichaje, que sí comprueban el token, el formato y la autorización (3.2). Lo que esas dos rutas tampoco hacen es limitar el número de consultas: con un token válido se puede recorrer `GET /api/empleados/{codigo}` y sacar la lista de empleados con su departamento y si están dentro. La aplicación no puede compensar nada de esto.
 7. **El contenido de un QR lo escribe cualquiera.** El permiso de cámara está justificado por el lector de credenciales (4.3). Quien imprima un QR y lo ponga delante del terminal solo consigue que la aplicación pregunte al servidor por un código de empleado con el formato correcto; todo lo demás se descarta sin mostrarlo (4.4). El QR no ficha nada sin que el vigilante lo confirme. El permiso `ACCESS_NETWORK_STATE` que traía CameraX por `media3-common` se ha retirado (4.3).
 8. **La ofuscación no oculta lo esencial.** El modelo de datos, la dirección del servidor, la ruta del enlace profundo, los textos de la interfaz y la medida de resiliencia se leen en el artefacto reducido (4.6 y 4.7). Se acepta porque ningún secreto depende de que no se lean.
 9. **`FLAG_SECURE` no protege de todo.** Lista y detalle no salen en recientes ni en capturas, pero se pueden fotografiar con otro teléfono y un servicio de accesibilidad lee el texto sin pasar por la imagen.

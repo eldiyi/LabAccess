@@ -33,6 +33,12 @@ publica notificaciones y no comparte nada con otras aplicaciones.
 
 ## 2. Funcionalidades
 
+![Casos de uso de LabAccess](diagramas/casos_uso.svg)
+
+*Figura 1. Casos de uso. El vigilante es el único que usa la aplicación; el
+empleado solo presenta su credencial. Lo que va al backend viaja siempre por
+HTTPS anclado.*
+
 ### 2.1 Acceso y sesión protegida
 
 1. El vigilante escribe su usuario y su contraseña y pulsa «Entrar». El backend devuelve un token de sesión.
@@ -150,6 +156,16 @@ desplegar: el común no tiene esas rutas.
 El servidor guarda todo en memoria. Las rutas heredadas conservan las
 debilidades intencionadas del backend común, declaradas en el riesgo 6 del
 documento de diseño.
+
+### 4.5 Modelo de datos
+
+![Modelo de datos del terminal y del backend](diagramas/modelo_datos.svg)
+
+*Figura 2. Lo que guarda el terminal, todo cifrado y borrado al cerrar la
+sesión, y lo que guarda el backend, en memoria. Las relaciones en teja son las
+que cruzan la red. Los diagramas de este documento salen de
+[diagramas_labaccess.md](diagramas_labaccess.md), donde el grupo los mantiene en
+Mermaid.*
 
 ## 5. Funcionamiento paso a paso
 
