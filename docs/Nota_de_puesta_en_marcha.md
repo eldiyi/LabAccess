@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **APK** | El que acompaña a esta nota, firmado y en su variante de publicación |
-| **SHA-256 del APK** | `PENDIENTE: se escribe al firmar el APK definitivo, en minúsculas` |
+| **SHA-256 del APK** | `7ac4583f312e7e3613d95c0793a85a53e8d495edb17a9cd84c502d1f135ac9ea` |
 | **Backend** | La carpeta `backend_grupo` del paquete, tal como la usamos |
 | **Dirección que espera la aplicación** | `https://10.0.2.2:8080/`, solo desde el emulador de Android |
 
@@ -29,7 +29,9 @@ aplicación deja de conectar.
 
 Probado con `system-images;android-36;google_apis;x86_64`. Arrancadlo con la
 cámara virtual, instalad la autoridad desde `backend_grupo` y poned PIN y huella.
-**La autoridad hay que reinstalarla tras cada reinicio.**
+**La autoridad hay que reinstalarla tras cada reinicio.** `emulator` está en la
+carpeta `emulator` del SDK (en Windows, `%LOCALAPPDATA%\Android\Sdk\emulator`),
+que no suele estar en el PATH.
 
     emulator -avd <AVD> -camera-back virtualscene -gpu angle_indirect
     adb root
@@ -53,6 +55,8 @@ El resumen debe coincidir con el de la tabla de arriba. Usuarios: `ana` y `luis`
 **Fichaje con QR.** «Escanear QR», en la lista, abre el lector. Poned un PNG de
 `backend_grupo/qr_prueba` en la escena con `adb emu virtualscene-image wall <PNG>`
 (o `table`) y buscadlo en la ventana del emulador con **Alt** + ratón y **W A S D**.
+Encuadrado una vez, los demás PNG se cambian con la misma orden; la escena tarda
+unos segundos en mostrarlos.
 
 | QR | Resultado esperado |
 |---|---|
@@ -68,6 +72,9 @@ ofrece «Guardar fichaje sin conexión». Al volver la red (`... disable`),
 **«No se ha podido conectar»:** backend parado, emulador reiniciado sin
 reinstalar la autoridad o certificado que no es el nuestro.
 
-**Prueba de esta nota.** La escribió Jorge Manuel Gutiérrez Melgar y la ha
-seguido de principio a fin, con el paquete, alguien que no la escribió:
-`PENDIENTE` (nombre, fecha, equipo y resultado).
+**Prueba de esta nota.** La escribió Jorge Manuel Gutiérrez Melgar. La siguió
+de principio a fin Jorge, el autor, el 8 de diciembre de 2026, en un entorno
+limpio: Windows 11, un AVD nuevo Google APIs API 36, el backend descomprimido del
+zip y el APK entregado. Todo salió como se espera. Se añadió dónde está
+`emulator` y que la escena tarda en cambiar de PNG. Ningún otro miembro del grupo
+pudo probarla antes de la entrega.

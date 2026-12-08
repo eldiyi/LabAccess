@@ -180,7 +180,7 @@ Mermaid.*
 
 1. **Arranque.** Se comprueba la firma del APK (solo se registra). Si no hay sesión guardada, se muestra el acceso; si la hay, la puerta pide la huella.
 2. **Acceso.** `POST /api/login`. Con el token, la puerta pide la huella para cifrarlo y guardarlo, y se genera una contraseña aleatoria nueva para la base de esta sesión.
-3. **Lista.** Al llegar, se envían los fichajes pendientes de este vigilante y se piden sus registros. La respuesta se guarda en la base cifrada como copia local.
+3. **Lista.** Al llegar, se envían los fichajes pendientes de este vigilante. Los registros se piden con «Cargar registros» o «Recargar», y la respuesta se guarda en la base cifrada como copia local.
 4. **Detalle.** `GET /api/elementos/{id}`. Sin red, desde la copia local y solo si el registro es de este vigilante.
 5. **Fichaje.** Lector → validación del QR → `GET /api/empleados/{codigo}` → confirmación del vigilante → `POST /api/fichajes`. Sin red, el fichaje va a la cola cifrada.
 6. **Salida.** Se borran la sesión, la base (registros y cola) y la contraseña de la base en memoria.
