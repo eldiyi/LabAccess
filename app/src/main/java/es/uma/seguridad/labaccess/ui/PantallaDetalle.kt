@@ -52,9 +52,9 @@ fun PantallaDetalle(
 ) {
     /*
      * [P3.3 · paso 5a] Esta es la pantalla que enseña quién entró y cuándo:
-     * no se captura ni aparece en la vista de recientes. Aquí y en la lista,
-     * no en toda la aplicación (acceso, puerta biométrica y lector QR no
-     * muestran datos de terceros).
+     * no se captura ni aparece en la vista de recientes. Aquí, en la lista y
+     * en la credencial, no en toda la aplicación (acceso, puerta biométrica y
+     * lector QR no muestran datos de terceros).
      */
     VentanaSegura()
 
@@ -144,6 +144,7 @@ fun PantallaDetalle(
                         .padding(horizontal = 20.dp, vertical = 20.dp),
                     verticalArrangement = Arrangement.spacedBy(16.dp)
                 ) {
+                    if (estado.copiaLocal) BannerError(mensaje = AVISO_COPIA_LOCAL)
                     Surface(
                         modifier = Modifier.fillMaxWidth(),
                         shape = RoundedCornerShape(20.dp),
@@ -248,6 +249,7 @@ private fun CampoDetalle(
  */
 private fun mensajeDeError(motivo: MotivoError): String = when (motivo) {
     MotivoError.SinConexion -> "No se ha podido conectar. Inténtalo de nuevo."
+    MotivoError.ConexionNoSegura -> "La conexión con el servidor no es segura. Avisa al responsable del sistema."
     MotivoError.CredencialesNoValidas -> "Usuario o contraseña incorrectos."
     MotivoError.SesionCaducada -> "La sesión ha caducado. Vuelve a entrar."
     MotivoError.Desconocido,

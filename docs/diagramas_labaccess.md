@@ -1,6 +1,6 @@
 # Diagramas de arquitectura y seguridad · LabAccess
 
-Estado documentado: rama `main` (`1851e52`, con fichaje QR, cola offline cifrada en SQLCipher y traspaso tras `401`) junto al backend común (`servidor.py`), alineado con [Documento_de_Diseno_Seguridad.md](./Documento_de_Diseno_Seguridad.md).
+Estado documentado: rama `main` (`1851e52`, con fichaje QR, cola offline cifrada en SQLCipher y traspaso tras `401`) junto al backend del grupo (`servidor.py`: el común de la asignatura con las dos rutas del fichaje), alineado con [Documento_de_Diseno_Seguridad.md](./Documento_de_Diseno_Seguridad.md).
 
 ---
 
@@ -21,7 +21,7 @@ classDiagram
 
     class Sesion {
         +token : String Bearer
-        +estado : SinSesion | Guardada | Abierta | Bloqueada
+        +estado : SinSesion | PendienteDeGuardar | Bloqueada | Abierta
         +claveBD : ByteArray 256 bits
         +traspaso401 : List~FichajePendiente~ en RAM
     }
@@ -239,7 +239,7 @@ flowchart LR
 | **A2. Otra app / QR malicioso** | Deep links manipulados o QR con payload ajeno | **Mitigado** (`EntradaExterna`, regex estricta, sin deep link para QR) |
 | **A3. Dispositivo rooteado / reempaquetado** | Lectura de RAM abierta o parcheo del APK para quitar pinning | **Abierto / Detectivo** (R2 y R8; `Resiliencia.kt` solo registra log) |
 | **A4. Atacante en red (MITM)** | Proxy o sniffing en LAN | **Mitigado en release** (HTTPS + pinning 2×SHA-256 + `cleartext=false`) |
-| **A5. Vigilante curioso contra backend** | IDOR `/elementos/{id}`, `/admin/*` sin RBAC, enumeración `/empleados/{cod}` | **Abierto en backend común** (R6 · Bloque IV) |
+| **A5. Vigilante curioso contra backend** | IDOR `/elementos/{id}`, `/admin/*` sin RBAC, enumeración `/empleados/{cod}` | **Abierto en el backend** (R6 · Bloque IV) |
 | **A6. Empleado con QR copiado** | Fotografía de tarjeta ajena (QR estático sin firma) | **Mitigado parcialmente** (confirmación visual + `autorizado`; R12) |
 | **A7. Manipulación de reloj offline** | Modo avión + cambio de reloj del terminal | **Detectivo** (`hora_recepcion` oficial del servidor + marca `diferido`; R14) |
 
@@ -334,7 +334,7 @@ flowchart LR
         C3["EntradaExterna + rutas<br/>Regex estricta · sin deep link QR<br/>Mitigado (§4.4)"]
         C4["Confirmación + autorizado<br/>Vigilante verifica identidad<br/>Parcial · Riesgo 12"]
         C5["hora_recepcion + diferido<br/>Hora oficial del servidor<br/>Detectivo · Riesgo 14"]
-        C6["Solo login anti-enumeración<br/>Sin RBAC / BOLA / rate-limit<br/>Abierto · Riesgo 6 (Bloque IV)"]
+        C6["Solo 404 genérico en /api/empleados<br/>Sin RBAC / BOLA / rate-limit<br/>Abierto · Riesgo 6 (Bloque IV)"]
         C7["Resiliencia.kt + R8<br/>Solo log (eludible en 85–91 s)<br/>Detectivo · Riesgos 2 y 8"]
     end
 

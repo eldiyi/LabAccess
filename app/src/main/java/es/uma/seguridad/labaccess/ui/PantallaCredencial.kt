@@ -9,6 +9,10 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextAlign
@@ -52,8 +56,19 @@ fun PantallaCredencial(
 ) {
     VentanaSegura()
 
-    // Una consulta por código: no se repite en cada redibujado.
-    LaunchedEffect(codigo) { if (codigo != null) onConsultar(codigo) }
+    /*
+     * Una consulta por credencial leída. Al girar la pantalla no se repite: la
+     * consulta nueva borraría «Entrada registrada» y volvería a ofrecer el
+     * botón, ahora con la acción contraria. Solo se repite si el estado se ha
+     * perdido (Reposo), por ejemplo si el sistema cerró el proceso.
+     */
+    var consultado by rememberSaveable(codigo) { mutableStateOf(false) }
+    LaunchedEffect(codigo) {
+        if (codigo != null && (!consultado || estadoEmpleado is EstadoUi.Reposo)) {
+            consultado = true
+            onConsultar(codigo)
+        }
+    }
 
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
@@ -216,6 +231,7 @@ private fun ZonaFichaje(
             // consultar al empleado, el botón dice lo que toca según el
             // servidor (ENTRADA o SALIDA) y el vigilante confirma de nuevo.
             if (estadoFichaje.motivo == MotivoError.SinConexion ||
+                estadoFichaje.motivo == MotivoError.ConexionNoSegura ||
                 estadoFichaje.motivo == MotivoError.Desconocido
             ) {
                 OutlinedButton(
@@ -333,6 +349,7 @@ private fun BotonEscanearOtra(onEscanearOtra: () -> Unit) {
  */
 private fun mensajeDeErrorCredencial(motivo: MotivoError): String = when (motivo) {
     MotivoError.SinConexion -> "No se ha podido conectar. Inténtalo de nuevo."
+    MotivoError.ConexionNoSegura -> "La conexión con el servidor no es segura. Avisa al responsable del sistema."
     MotivoError.SesionCaducada -> "La sesión ha caducado. Vuelve a entrar."
     MotivoError.CredencialDesconocida -> "Credencial no reconocida."
     MotivoError.NoAutorizado -> "Esta persona no tiene acceso a la sala."

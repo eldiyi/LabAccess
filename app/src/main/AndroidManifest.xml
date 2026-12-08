@@ -3,7 +3,8 @@
     xmlns:tools="http://schemas.android.com/tools">
 
     <!-- [P3.3 · paso 3] Cada permiso, con su frase:
-         INTERNET  hablar con el backend (login y registros), siempre por HTTPS anclado.
+         INTERNET  hablar con el backend (login, registros, credencial y fichajes),
+                   siempre por HTTPS anclado.
          CAMERA    leer el QR de la credencial del empleado (ui/PantallaEscaner.kt).
                    Se pide sólo al abrir el lector; sin él, el resto funciona. -->
     <uses-permission android:name="android.permission.INTERNET" />

@@ -50,12 +50,11 @@ import androidx.compose.ui.platform.LocalContext
 import java.util.WeakHashMap
 
 /*
- * [LabAccess · P3.3] La lista también muestra quién entró y cuándo, así que
- * VentanaSegura se usa en DOS pantallas (lista y detalle). Con la versión del
- * material, al pasar de una a otra la pantalla que sale se desmonta DESPUÉS de
- * que la que entra ponga la marca, y su onDispose la quitaba: el detalle se
- * quedaba sin FLAG_SECURE. Por eso se cuenta cuántas pantallas la piden en
- * cada ventana y solo se quita cuando ya no la pide ninguna.
+ * [LabAccess · P3.3] VentanaSegura se usa en TRES pantallas (lista, detalle y
+ * credencial). Al pasar de una a otra, la que sale se desmonta DESPUÉS de que la que entra
+ * ponga la marca, y su onDispose la quitaría. Por eso se cuenta cuántas
+ * pantallas la piden en cada ventana y solo se quita cuando ya no la pide
+ * ninguna.
  */
 private val pantallasSeguras = WeakHashMap<Window, Int>()
 

@@ -210,6 +210,10 @@ internal fun InsigniaCircular(
     }
 }
 
+/** Sin conexión con el servidor: lo que se ve es la copia guardada en el terminal. */
+internal const val AVISO_COPIA_LOCAL =
+    "Sin conexión con el servidor. Se muestran los datos guardados en este terminal, que pueden no estar al día."
+
 /**
  * Aviso discreto con fondo tintado para errores de validación o red.
  */

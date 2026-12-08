@@ -54,11 +54,9 @@ android {
                 signingConfig = signingConfigs.getByName("publicacion")
             }
 
-            // [P3.3 · paso 6] Reducción y ofuscación para TODA la aplicación.
-            // Venía activada pero limitada a las librerías con packageScope
-            // (experimental): nuestro código no se reducía aunque la
-            // configuración dijera enable = true. Las reglas de conservación
-            // están en src/main/keepRules/reglas.keep, cada una con su motivo.
+            // [P3.3 · paso 6] Reducción y ofuscación para TODA la aplicación, no
+            // solo para las librerías. Las reglas de conservación están en
+            // src/main/keepRules/reglas.keep, cada una con su motivo.
             optimization {
                 enable = true
             }

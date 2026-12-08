@@ -13,27 +13,22 @@ import es.uma.seguridad.labaccess.ui.PuertaBiometrica
 import es.uma.seguridad.labaccess.ui.theme.LabAccessTheme
 
 /* ==========================================================================
-   PUNTO DE ENTRADA · versión de P3.1 (paso 4)
-   Responsable del cambio: Ignacio Ferrer Téllez (almacenamiento local).
+   PUNTO DE ENTRADA · P3.1 (paso 4)
 
-   Parte de paso4/MainActivity.kt del material. Cambios respecto a P2.3:
+   1. FragmentActivity y no ComponentActivity: lo exige BiometricPrompt, que
+      se apoya en el gestor de fragmentos para sobrevivir a un giro de
+      pantalla con el dedo en el sensor.
 
-   1. ComponentActivity -> FragmentActivity. Lo exige BiometricPrompt, que se
-      apoya en el gestor de fragmentos para sobrevivir a un giro de pantalla
-      con el dedo en el sensor.
-
-   2. Una sola instancia de SesionLocal, compartida por el repositorio y la
-      puerta biométrica. [LabAccess] Se obtiene con SesionLocal.obtener(), que
-      es única por PROCESO y no por actividad: el VistaModelo sobrevive a los
-      giros de pantalla con el repositorio antiguo, y si cada onCreate creara
-      su propia sesión, el repositorio y la puerta verían tokens distintos.
+   2. Una sola instancia de SesionLocal por proceso (SesionLocal.obtener()),
+      compartida por el repositorio y la puerta biométrica: el VistaModelo
+      sobrevive a los giros con el repositorio antiguo, y con una sesión por
+      onCreate cada uno vería un token distinto.
 
    3. La navegación va envuelta en la puerta: mientras la sesión guardada esté
       bloqueada, la interfaz con datos no llega a componerse.
 
-   4. [LabAccess] La base de datos ya no se abre aquí. Está cifrada con una
-      contraseña que sólo existe tras la huella, así que el repositorio la
-      abre bajo demanda a través de proveedorDao.
+   4. La base de datos no se abre aquí: su contraseña sólo existe tras la
+      huella, así que el repositorio la abre bajo demanda (proveedorDao).
    ========================================================================== */
 
 class MainActivity : FragmentActivity() {
@@ -53,10 +48,7 @@ class MainActivity : FragmentActivity() {
         val repositorio = Repositorio(
             api = ClienteRed.crear(),
             sesion = sesion,
-            // [Nacho] Fichajes sin red: tabla fichajes_pendientes de la misma
-            // base cifrada. Sin sesión desbloqueada no hay DAO y la cola falla
-            // al encolar. tomarTraspaso devuelve los pendientes que el mismo
-            // vigilante dejó en la base anterior al volver a entrar tras un 401.
+            // Fichajes sin red, en la misma base cifrada (ver ColaFichajesRoom).
             cola = ColaFichajesRoom(
                 proveedorDao = {
                     sesion.obtenerClaveBaseDatos()?.let { contrasena ->
@@ -77,12 +69,12 @@ class MainActivity : FragmentActivity() {
             LabAccessTheme {
                 val vistaModelo: VistaModelo = viewModel(factory = FabricaVistaModelo(repositorio))
 
-                PuertaBiometrica(actividad = this@MainActivity, sesion = sesion) {
-                    /*
-                     * [LabAccess] Tras desbloquear con la huella la sesión ya está
-                     * abierta en memoria: se entra directamente al listado en vez
-                     * de volver a pedir usuario y contraseña.
-                     */
+                PuertaBiometrica(
+                    actividad = this@MainActivity,
+                    sesion = sesion,
+                    onCancelarGuardado = { vistaModelo.salir() }
+                ) {
+                    // Tras desbloquear con la huella se entra directamente al listado.
                     Navegacion(vistaModelo, inicio = if (sesion.haySesion()) "lista" else "login")
                 }
             }

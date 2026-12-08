@@ -46,7 +46,7 @@ fun PantallaLista(
     VentanaSegura()
 
     /*
-     * Fichaje con QR: al cerrar sesión se borra la base cifrada, y con ella la
+     * Al cerrar sesión se borra la base cifrada, y con ella la
      * cola. Si quedan fichajes sin enviar, se avisa antes de salir.
      */
     var avisoSalida by remember { mutableStateOf(false) }
@@ -224,6 +224,9 @@ fun PantallaLista(
                             ),
                             verticalArrangement = Arrangement.spacedBy(10.dp)
                         ) {
+                            if (estado.copiaLocal) {
+                                item { BannerError(mensaje = AVISO_COPIA_LOCAL) }
+                            }
                             item {
                                 val n = estado.datos.size
                                 Text(
@@ -249,6 +252,7 @@ fun PantallaLista(
 
 private fun mensajeDeErrorLista(motivo: MotivoError): String = when (motivo) {
     MotivoError.SinConexion -> "No se ha podido conectar. Inténtalo de nuevo."
+    MotivoError.ConexionNoSegura -> "La conexión con el servidor no es segura. Avisa al responsable del sistema."
     MotivoError.SesionCaducada -> "La sesión ha caducado. Vuelve a entrar."
     MotivoError.CredencialesNoValidas,
     MotivoError.Desconocido,

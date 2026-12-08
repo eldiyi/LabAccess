@@ -18,8 +18,7 @@ import java.util.concurrent.TimeUnit
 
    [P3.2 / P3.3] Toda la comunicación va por HTTPS a 10.0.2.2:8080 con el
    tráfico en claro prohibido y la clave pública del servidor anclada en
-   res/xml/network_security_config.xml. En release el interceptor de registro
-   ni siquiera se añade y R8 lo elimina del artefacto.
+   res/xml/network_security_config.xml.
    ========================================================================== */
 
 /**
@@ -74,19 +73,12 @@ object ClienteRed {
     /**
      * Dirección del backend.
      *
-     * [P3.2 · 6.1] HTTPS, y la misma dirección en depuración y en publicación:
-     * 10.0.2.2, el alias fijo con el que el emulador llega a su ordenador
-     * anfitrión, en el puerto 8080 de siempre. El backend se arranca en TLS:
+     * [P3.2 · 6.1] La misma en depuración y en publicación: 10.0.2.2 es el
+     * alias con el que el emulador llega a su anfitrión. Es fija porque va
+     * compilada en el APK y quien lo audite no puede cambiarla. El certificado
+     * del backend incluye 10.0.2.2 y la política de red ancla su clave.
      *
-     *     PUERTO=8080 CERT=cert.pem CLAVE=clave.pem python3 servidor.py
-     *
-     * Se eligió una dirección fija porque el APK la lleva compilada y quien lo
-     * audite no puede cambiarla: una IP de nuestra red local no le serviría.
-     * El certificado del backend incluye 10.0.2.2 entre sus nombres, y la
-     * política de red (res/xml/network_security_config.xml) ancla su clave.
-     *
-     * Esta dirección queda escrita en el artefacto y se recupera decompilándolo,
-     * tal como se comprobó en P2.1. No es un secreto.
+     * No es un secreto: se recupera decompilando el APK (P2.1).
      */
     const val BASE_URL = "https://10.0.2.2:8080/"
 
@@ -94,10 +86,7 @@ object ClienteRed {
     private const val TIMEOUT_LECTURA_SEG = 15L
     private const val TIMEOUT_ESCRITURA_SEG = 15L
 
-    /**
-     * Instancia única por proceso: OkHttp mantiene su propio pool de conexiones
-     * TLS y no debe recrearse en cada giro de pantalla (MainActivity.onCreate).
-     */
+    /** Una por proceso: OkHttp reutiliza sus conexiones TLS entre giros de pantalla. */
     private val instancia: ApiServicio by lazy { construir() }
 
     fun crear(): ApiServicio = instancia

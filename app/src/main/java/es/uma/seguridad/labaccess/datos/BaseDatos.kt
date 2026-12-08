@@ -8,14 +8,13 @@ import net.zetetic.database.sqlcipher.SupportOpenHelperFactory
    LA BASE DE DATOS LOCAL
    Teoría: sesión 2.2.5 y 2.5.5.
 
-   La aplicación guarda una copia local de los registros de acceso descargados
-   para poder mostrarlos cuando no hay conexión: es lo que permite al vigilante
-   seguir consultando el histórico si cae la red. Room es una capa sobre SQLite que escribe
-   el SQL por ti y comprueba las consultas al compilar.
+   Copia local de los registros de acceso descargados, para que el vigilante
+   pueda seguir consultándolos si cae la red. Room es una capa sobre SQLite
+   que escribe el SQL por ti y comprueba las consultas al compilar.
 
-   P3.1 (Ignacio Ferrer Téllez): desde esta versión el fichero se escribe
-   CIFRADO con SQLCipher (AES-256 por página). Room no cifra por sí mismo;
-   SQLCipher sustituye a la capa SQLite que hay debajo. Ver abrir() más abajo.
+   [P3.1] El fichero se escribe CIFRADO con SQLCipher (AES-256 por página).
+   Room no cifra por sí mismo; SQLCipher sustituye a la capa SQLite que hay
+   debajo. Ver abrir() más abajo.
    ========================================================================== */
 
 /**
@@ -50,26 +49,26 @@ interface RegistroAccesoDao {
     @Query("SELECT * FROM registros_acceso WHERE vigilante = :vigilante ORDER BY fecha DESC")
     suspend fun obtenerDe(vigilante: String): List<RegistroAccesoEntidad>
 
+    /** Un registro de la copia local, solo si es de este vigilante (detalle sin red). */
+    @Query("SELECT * FROM registros_acceso WHERE id = :id AND vigilante = :vigilante")
+    suspend fun obtenerUnoDe(id: Int, vigilante: String): RegistroAccesoEntidad?
+
     /** Inserta una lista; si ya existe una fila con ese id, la reemplaza. */
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun guardar(registros: List<RegistroAccesoEntidad>)
 
-    /** Borra todo lo de un vigilante. Existe; otra cosa es que alguien la llame. */
+    /** Borra todo lo de un vigilante. */
     @Query("DELETE FROM registros_acceso WHERE vigilante = :vigilante")
     suspend fun borrarDe(vigilante: String)
 }
 
 /**
- * [Fichaje con QR · Nacho] Un fichaje hecho sin red, a la espera de enviarse.
+ * Un fichaje hecho sin red, a la espera de enviarse.
  *
- * Vive en la MISMA base cifrada con SQLCipher que los registros, así que hereda
- * todo lo de P3.1: la contraseña sólo existe tras la huella, y el fichero se
- * borra al cerrar sesión, al invalidarse la clave y al iniciar otra sesión.
- *
+ * Vive en la misma base cifrada que los registros y hereda su ciclo de vida.
  * Guarda lo mínimo para reenviarlo: el código de la credencial y la hora del
- * terminal. Ni el nombre del empleado (sin red no se conoce) ni el token.
- * La hora local es solo un dato declarado: la que cuenta la pone el servidor
- * al recibirlo (hora_recepcion) y lo marca como diferido.
+ * terminal, ni el nombre del empleado ni el token. La hora local es solo un
+ * dato declarado: la que cuenta la pone el servidor al recibirlo.
  */
 @Entity(tableName = "fichajes_pendientes")
 data class FichajePendienteEntidad(
@@ -92,11 +91,7 @@ interface FichajePendienteDao {
     @Query("SELECT * FROM fichajes_pendientes WHERE vigilante = :vigilante ORDER BY id ASC")
     suspend fun pendientesDe(vigilante: String): List<FichajePendienteEntidad>
 
-    /**
-     * La misma consulta, bloqueante. Solo para el traspaso de SesionLocal, que
-     * corre dentro de guardarSesion() (en el hilo de E/S del repositorio) y no
-     * es una función suspend.
-     */
+    /** La misma consulta, bloqueante: la usa el traspaso de SesionLocal, que no es suspend. */
     @Query("SELECT * FROM fichajes_pendientes WHERE vigilante = :vigilante ORDER BY id ASC")
     fun pendientesDeAhora(vigilante: String): List<FichajePendienteEntidad>
 
@@ -108,12 +103,9 @@ interface FichajePendienteDao {
 }
 
 /*
- * [Fichaje con QR · Nacho] Versión 2: añade fichajes_pendientes.
- *
- * Migración DESTRUCTIVA a propósito. La base es una caché que ya se borra en
- * cada inicio y cierre de sesión, y su contraseña cambia con cada sesión: una
- * base de la versión 1 no se podría abrir de todos modos. Reconstruirla vacía
- * es lo mismo que pasaría al entrar.
+ * Versión 2: añade fichajes_pendientes. La migración es destructiva a
+ * propósito: la base se borra en cada inicio de sesión y su contraseña cambia
+ * con cada una, así que una base de la versión 1 no se podría abrir igualmente.
  */
 @Database(
     entities = [RegistroAccesoEntidad::class, FichajePendienteEntidad::class],
@@ -141,9 +133,8 @@ abstract class BaseDatos : RoomDatabase() {
          * La contraseña (32 bytes aleatorios) no está en ningún fichero en
          * claro: viaja dentro del paquete de la sesión, cifrado con la clave
          * del Android Keystore que exige huella. Por eso la base de datos sólo
-         * puede abrirse DESPUÉS de desbloquear la sesión, y ya no se construye
-         * al arrancar MainActivity sino la primera vez que el repositorio la
-         * necesita.
+         * puede abrirse después de desbloquear la sesión, la primera vez que
+         * el repositorio la necesita.
          *
          * SupportOpenHelperFactory pone a cero el array que recibe tras abrir
          * la base de datos, de modo que la contraseña no se queda en esta

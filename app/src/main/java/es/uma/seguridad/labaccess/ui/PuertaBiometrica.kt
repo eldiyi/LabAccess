@@ -17,6 +17,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -35,8 +36,8 @@ import javax.crypto.Cipher
 /* ==========================================================================
    LA PUERTA BIOMÉTRICA
    Teoría: sesión 3.3, diapositivas 19 y 20.
-   P3.1 · Ignacio Ferrer Téllez. Parte de paso4/PuertaBiometrica.kt del
-   material; los cambios propios de LabAccess van marcados con [LabAccess].
+   P3.1 · Ignacio Ferrer Téllez. Los cambios propios de LabAccess van
+   marcados con [LabAccess].
 
    Fichero NUEVO del paso 4. Envuelve a la navegación: mientras la sesión
    guardada esté bloqueada, la aplicación no se muestra.
@@ -68,6 +69,8 @@ import javax.crypto.Cipher
 fun PuertaBiometrica(
     actividad: FragmentActivity,
     sesion: SesionLocal,
+    /** Si el vigilante no quiere (o no puede) proteger la sesión: vuelve al acceso. */
+    onCancelarGuardado: () -> Unit,
     contenido: @Composable () -> Unit
 ) {
     val estado by sesion.estado.collectAsState()
@@ -86,12 +89,18 @@ fun PuertaBiometrica(
             explicacion = "Confirma con tu huella para guardar la sesión cifrada en este dispositivo.",
             textoBoton = "Confirmar",
             aviso = aviso,
+            // Salida para un terminal sin huella o un vigilante que cancela.
+            textoSecundario = "Cancelar y volver al acceso",
+            onSecundario = {
+                aviso = null
+                onCancelarGuardado()
+            },
             onPulsar = {
                 /*
                  * [LabAccess] Crear la clave falla si el terminal no tiene
                  * bloqueo de pantalla o ninguna huella registrada
                  * (InvalidAlgorithmParameterException: "At least one biometric
-                 * must be enrolled..."). En el material esto tumbaba la app.
+                 * must be enrolled...").
                  *
                  * DECISIÓN DE DISEÑO: LabAccess se NIEGA a guardar la sesión en
                  * un terminal sin biometría, en lugar de guardarla con menos
@@ -112,8 +121,19 @@ fun PuertaBiometrica(
                         subtitulo = "Tu sesión se guardará cifrada",
                         cifrador = cifrador,
                         onCorrecta = { autorizado ->
-                            sesion.completarGuardado(autorizado)
-                            aviso = null
+                            /*
+                             * Cifrar puede fallar aún con la huella correcta
+                             * (almacén ocupado, clave invalidada en ese
+                             * instante). La sesión sigue pendiente y se puede
+                             * reintentar.
+                             */
+                            try {
+                                sesion.completarGuardado(autorizado)
+                                aviso = null
+                            } catch (e: Exception) {
+                                Registro.w("PuertaBiometrica", "No se ha podido guardar la sesión: ${e.javaClass.simpleName}")
+                                aviso = "No se ha podido guardar la sesión. Inténtalo de nuevo."
+                            }
                         },
                         onFallo = { mensaje -> aviso = mensaje }
                     )
@@ -219,7 +239,9 @@ private fun PantallaDePuerta(
     explicacion: String,
     textoBoton: String,
     aviso: String?,
-    onPulsar: () -> Unit
+    onPulsar: () -> Unit,
+    textoSecundario: String? = null,
+    onSecundario: (() -> Unit)? = null
 ) {
     Surface(
         modifier = Modifier.fillMaxSize(),
@@ -274,6 +296,13 @@ private fun PantallaDePuerta(
                             .height(50.dp)
                     ) {
                         Text(textoBoton, style = MaterialTheme.typography.labelLarge)
+                    }
+
+                    if (textoSecundario != null && onSecundario != null) {
+                        Spacer(Modifier.height(8.dp))
+                        TextButton(onClick = onSecundario) {
+                            Text(textoSecundario, style = MaterialTheme.typography.labelLarge)
+                        }
                     }
 
                     if (aviso != null) {

@@ -6,7 +6,7 @@ import org.junit.Assert.*
 import org.junit.Test
 
 /**
- * [Nacho · almacenamiento local] Pruebas de ColaFichajesRoom sin emulador.
+ * Pruebas de ColaFichajesRoom sin emulador.
  *
  * El DAO es un doble en memoria que imita las consultas de Room (filtro por
  * vigilante, orden por id). Lo que se prueba es la lógica de la cola: la

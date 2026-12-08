@@ -50,13 +50,7 @@ fun Navegacion(
         }
 
         composable("lista") {
-            /*
-             * Fichaje con QR: al llegar a la lista se intenta enviar la cola sin
-             * red. sincronizar() usa el token y el usuario de la sesión abierta,
-             * así que solo salen los pendientes de este vigilante; los de otro no
-             * existen, porque la base cifrada se borra al cerrar sesión y al
-             * entrar otro vigilante.
-             */
+            // Al llegar a la lista se intenta enviar la cola de este vigilante.
             LaunchedEffect(Unit) { vistaModelo.sincronizar() }
             PantallaLista(
                 estado = estadoLista,
@@ -86,11 +80,9 @@ fun Navegacion(
         composable("escaner") {
             PantallaEscaner(
                 onCodigoValido = { codigo ->
-                    // Navegación INTERNA: el QR no lanza ningún Intent. El
-                    // escáner sale de la pila para no volver a leer el mismo código.
-                    // Solo la primera lectura navega: mientras se cambia de
-                    // pantalla la cámara puede entregar otra, y apilaría una
-                    // segunda credencial. La pila queda siempre lista → credencial.
+                    // Navegación INTERNA: el QR no lanza ningún Intent. Solo la
+                    // primera lectura navega (la cámara puede entregar otra
+                    // mientras se cambia de pantalla). La pila queda lista → credencial.
                     if (navController.currentDestination?.route == "escaner") {
                         navController.navigate("credencial/$codigo") {
                             popUpTo("lista")
@@ -102,10 +94,9 @@ fun Navegacion(
         }
 
         /*
-         * Fichaje con QR (contrato común, docs/plan_fichaje_qr.md). Solo se
-         * llega desde el lector: esta ruta NO tiene enlace profundo, para que
-         * ninguna otra aplicación pueda abrir la pantalla de fichaje. El código
-         * se vuelve a validar al llegar, como el identificador del detalle.
+         * Solo se llega desde el lector: esta ruta NO tiene enlace profundo, para
+         * que ninguna otra aplicación pueda abrir la pantalla de fichaje. El
+         * código se vuelve a validar al llegar.
          */
         composable(
             route = "credencial/{codigo}",
@@ -115,13 +106,8 @@ fun Navegacion(
             val estadoEmpleado by vistaModelo.estadoEmpleado.collectAsState()
             val estadoFichaje by vistaModelo.estadoFichaje.collectAsState()
 
-            /*
-             * Sesión: si el servidor rechaza el token (401) al consultar o al
-             * fichar, no se ficha nada ni se encola, y se vuelve al login, como
-             * en la lista. Sin salir(): la sesión local no se cierra, para que
-             * los pendientes pasen a la sesión nueva si vuelve a entrar el mismo
-             * vigilante. Si entra otro, se borran sin enviarse con su token.
-             */
+            // 401 al consultar o al fichar: no se ficha ni se encola, y se
+            // vuelve al login sin cerrar la sesión local (ver volverAEntrar).
             val sesionCaducada = (estadoEmpleado as? EstadoUi.Error)?.motivo == MotivoError.SesionCaducada ||
                 (estadoFichaje as? EstadoUi.Error)?.motivo == MotivoError.SesionCaducada
             LaunchedEffect(sesionCaducada) {
@@ -160,12 +146,23 @@ fun Navegacion(
             deepLinks = listOf(navDeepLink { uriPattern = "appsegura://detalle/{id}" })
         ) { entrada ->
             /*
-             * [P3.3 · paso 4] El tipo IntType descarta lo que no es un entero,
-             * pero no el rango: appsegura://detalle/-1 llegaba hasta aquí y se
-             * pedía al servidor. Ahora un identificador no válido ni se pide
-             * ni se escribe en el título.
+             * [P3.3 · paso 4] IntType descarta lo que no es un entero, pero no
+             * el rango (appsegura://detalle/-1). Un identificador no válido ni
+             * se pide ni se escribe en el título.
              */
             val id = EntradaExterna.idRegistro(entrada.arguments?.getInt("id") ?: 0)
+
+            // 401 en el detalle: se vuelve al login, como en la lista.
+            val sesionCaducada = (estadoDetalle as? EstadoUi.Error)?.motivo == MotivoError.SesionCaducada
+            LaunchedEffect(sesionCaducada) {
+                if (sesionCaducada) {
+                    vistaModelo.volverAEntrar()
+                    navController.navigate("login") {
+                        popUpTo(navController.graph.id) { inclusive = true }
+                    }
+                }
+            }
+
             PantallaDetalle(
                 id = id,
                 estado = estadoDetalle,

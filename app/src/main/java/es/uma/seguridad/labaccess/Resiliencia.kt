@@ -71,10 +71,10 @@ object Resiliencia {
      * Ese valor viene en hexadecimal con dos puntos o sin ellos. Pegadlo
      * aqui en MINUSCULAS y SIN separadores.
      */
-    // [LabAccess] Hoy es el certificado de claves-practica.jks (Pablo Cervantes).
-    // OJO en la parte de grupo (6.1): al firmar con claves-grupo.jks hay que
-    // pegar aquí el resumen del certificado del GRUPO, o dirá siempre «distinta».
-    private const val FIRMA_ESPERADA = "6feeaefe1cf0ccb0b5e9dfffaafdce20ec65f91f5d33cb391c9cbeda807548f0"
+    // [LabAccess · P3.3 6.1] Certificado de la clave del grupo (claves-grupo.jks,
+    // alias grupo, CN=LabAccess). Si algún día se firma con otra clave, hay que
+    // cambiarlo aquí, o dirá siempre «distinta».
+    private const val FIRMA_ESPERADA = "cb33d8320c7d05e8d8fb071dfed2fa25898dde80b326d576cffc431d278b4aa5"
 
     fun comprobar(contexto: Context) {
         val actual = resumenDeLaFirma(contexto)

@@ -4,7 +4,7 @@
 |---|---|
 | **Aplicación** | LabAccess, control de acceso a salas críticas (`es.uma.seguridad.labaccess`) |
 | **Equipo** | Jorge Manuel Gutiérrez Melgar, Ignacio Ferrer Téllez, Eduardo Jiliberto Cañizal y Pablo Cervantes Pardo |
-| **Estado** | Apartados 2 y 3 redactados (P3.1 y P3.2); 4 con la parte individual de P3.3; 1 y 5 con una primera versión |
+| **Estado** | Cerrado al terminar P3.3 (8 de diciembre de 2026): los cinco apartados completos, con la lista de verificación en 4.1 |
 | **Lector previsto** | Un grupo auditor que no conoce al equipo y no puede preguntarle |
 
 Este documento describe qué protege LabAccess, de quién, con qué medidas y qué
@@ -66,7 +66,7 @@ Lo que **existe** hoy, para no confundir al lector con lo previsto:
 > Revisado en P3.3: se mantienen los tres, con lo que el endurecimiento ha cambiado de cada uno.
 
 - **Ataques de hardware al terminal** (extracción del chip, canales laterales contra el TEE): exceden lo que se puede defender desde la aplicación. Además no se ha comprobado si la clave está respaldada por hardware (riesgo 5).
-- **Compromiso del servidor o de su base de datos**: el backend es el común de la asignatura y no es objeto de este proyecto. Sus fallos conocidos se declaran en el apartado 5 (riesgo 6).
+- **Compromiso del servidor o de su base de datos**: el backend es el común de la asignatura con las dos rutas del fichaje añadidas por el grupo (3.2), y no es objeto de este proyecto. Sus fallos conocidos se declaran en el apartado 5 (riesgo 6).
 - **Cadena de suministro de la tienda, del sistema operativo y de las bibliotecas**: se confía en la firma del sistema y en el código de las dependencias, que se ejecuta con los permisos de la aplicación. No se audita su código, pero sí se ha acotado: todas con versión fija, inventariadas (24 declaradas, 178 resueltas) y revisadas las que añaden superficie, como el receptor de `profileinstaller` y el permiso que trae `media3-common` ([inventario_dependencias.md](inventario_dependencias.md) y 4.6). El lector QR usa ZXing en lugar de ML Kit para no sumar servicios de Google con red.
 
 El adversario con root (1.3, número 3) sigue considerado, pero el endurecimiento
@@ -82,6 +82,24 @@ servidor compruebe la autorización y ponga la hora de los
 fichajes en línea, que los enviados desde la cola lleguen marcados como diferidos
 y que cada fichaje quede a nombre del vigilante del token. Lo que queda abierto se
 declara en el apartado 5.
+
+### 1.5 Diagramas del modelo de amenazas
+
+Los dos diagramas resumen este apartado junto con el 5. Son la versión para el
+documento de los que el grupo mantiene en Mermaid en
+[diagramas_labaccess.md](diagramas_labaccess.md), con el mismo contenido; ese
+fichero tiene además el modelo de dominio, el de datos y los casos de uso.
+
+![Modelo de amenazas: flujo de datos y fronteras de confianza](diagramas/modelo_amenazas.svg)
+
+*Figura 1. Flujo de datos con sus cuatro fronteras de confianza. Cada caja dice
+qué adversario la amenaza (A1 a A7, numerados como en 1.3) y con qué riesgo del
+apartado 5 se relaciona.*
+
+![Casos de desuso: ataques, usos amenazados y controles](diagramas/casos_desuso.svg)
+
+*Figura 2. Casos de desuso: qué ataque amenaza cada uso de la aplicación y qué
+control lo frena, con su estado.*
 
 ---
 
@@ -175,13 +193,18 @@ contraseña nueva.
 
 | Situación | Comportamiento |
 |---|---|
-| Se registra una huella nueva con sesión guardada | La clave queda invalidada. Se borran sesión, base de datos y clave, y se vuelve al acceso |
+| Se registra una huella nueva con sesión guardada | La clave queda invalidada. Se borran sesión, base de datos y clave, y se vuelve al acceso. El aviso «La sesión guardada ya no se puede recuperar» no sale en el acceso, sino después, al proteger la sesión nueva: es un fallo de interfaz conocido, que no cambia lo que se borra |
 | Se registra una huella nueva sin sesión guardada | Al proteger la siguiente sesión se detecta la clave invalidada, se destruye y se crea otra |
 | Se retira el bloqueo de pantalla | El sistema destruye la clave: igual que el caso anterior |
-| Terminal sin huella ni bloqueo | La aplicación se niega a guardar la sesión y lo avisa, en lugar de cerrarse o guardar sin cifrar |
+| Terminal sin huella ni bloqueo | La aplicación se niega a guardar la sesión y lo avisa, en lugar de cerrarse o guardar sin cifrar. «Cancelar y volver al acceso» borra la sesión recién iniciada y vuelve al acceso |
 | Se cancela el diálogo al desbloquear | Se queda en la puerta con un aviso, sin mostrar datos |
-| Se cancela el diálogo al proteger la sesión | La sesión sigue solo en memoria y la interfaz no se muestra. Si muere el proceso no queda nada en disco |
+| Se cancela el diálogo al proteger la sesión | La sesión sigue solo en memoria y la interfaz no se muestra. Se puede reintentar o volver al acceso, que la borra. Si muere el proceso no queda nada en disco |
+| Falla el cifrado después de una huella correcta | Se avisa y la sesión sigue pendiente de proteger, sin cerrar la aplicación ni guardar nada |
 | El paquete cifrado se ha manipulado | GCM lo detecta: se descarta todo y se vuelve a pedir el acceso |
+| Sin red (o error del servidor) al cargar la lista | Se muestra la copia local cifrada de este vigilante con el aviso «Sin conexión con el servidor. Se muestran los datos guardados en este terminal, que pueden no estar al día», para que no se tome por el estado actual |
+| Sin red al abrir un registro | Se muestra desde la copia local cifrada, con el mismo aviso que la lista, y solo si es de este vigilante |
+| Fallo TLS o de anclaje (`SSLException`) | «La conexión con el servidor no es segura». No se muestra la copia local ni se encola ningún fichaje: puede haber alguien en medio (3.2) |
+| Sesión caducada (401) en el detalle | Se vuelve al acceso sin cerrar la sesión local, como en la lista y en la credencial |
 | Fichaje sin red con la sesión bloqueada | No se encola: la cola falla y se muestra un error. Nada se guarda sin cifrar |
 | Se agota el tiempo de espera al fichar | No se encola, porque pudo registrarse. Se muestra un error y «Reintentar» vuelve a consultar al empleado: el botón dice ENTRADA o SALIDA según lo que tenga el servidor |
 | Falla la escritura de los pendientes traspasados tras un 401 | Vuelven a memoria y se escriben en el siguiente uso de la cola |
@@ -235,6 +258,13 @@ cortar la red (modo avión), leer con la cámara el QR de `E000101` y pulsar
   desaparece.
 - En el `logcat` el código solo aparece en las líneas del interceptor de OkHttp
   (la ruta `GET /api/empleados/E000101`), que en publicación no se añade (2.4).
+
+La última comprobación, el 8 de diciembre sobre `fix/auditoria-cierre`, repite
+en el emulador con `adb root` el fichaje sin red y su cifrado en disco, el
+traspaso de los pendientes tras un 401, el aviso y el borrado al salir, y la
+invalidación de la clave al registrar una huella nueva. Las cinco pruebas se
+superaron. El registro, con capturas, está en
+[pruebas/Pruebas_almacenamiento.md](pruebas/Pruebas_almacenamiento.md).
 
 ### 2.7 Qué queda fuera
 
@@ -292,13 +322,11 @@ Los endpoints añadidos para el fichaje con QR pasan por el mismo cliente
 
 - **`GET /api/empleados/{codigo}`**: consulta los datos de la credencial (`nombre`, `departamento`, `autorizado`, `dentro`). Exige `Authorization: Bearer <token>`, valida en el servidor el formato `^E[0-9]{6}$` y devuelve errores genéricos (`404` tanto si el código no existe como si el formato no es válido).
 - **`POST /api/fichajes`**: registra la entrada o la salida (`{"codigo", "hora_local"}`). Exige `Authorization: Bearer <token>`, deriva el vigilante exclusivamente del token, comprueba `autorizado` (`403` si no procede), decide `ENTRADA` o `SALIDA` y asigna la hora del servidor; cuando llega `hora_local` desde la cola sin red, marca el fichaje como diferido y conserva `hora_recepcion`.
-- **Fallo de anclaje frente a falta de red:** en `datos/Repositorio.kt`, una `SSLException` (certificado no anclado o error TLS) no se encola nunca como fichaje pendiente, a diferencia de una caída de red (`IOException`). Un tiempo de espera agotado (`SocketTimeoutException`) tampoco se encola, porque el servidor pudo haberlo registrado (2.3).
+- **Fallo de anclaje frente a falta de red:** en `datos/Repositorio.kt`, una `SSLException` (certificado no anclado o error TLS) se trata aparte de una caída de red (`IOException`). El vigilante ve «La conexión con el servidor no es segura» (`MotivoError.ConexionNoSegura`), no «no se ha podido conectar»; la lista y el detalle no recurren a la copia local, para que no parezca que todo va bien; y no se encola nunca como fichaje pendiente. Comprobado en el emulador con la release y un certificado firmado por nuestra autoridad pero con otra clave: aviso de conexión no segura, ningún dato en pantalla y ninguna petición registrada en el servidor. Un tiempo de espera agotado (`SocketTimeoutException`) tampoco se encola, porque el servidor pudo haberlo registrado (2.3).
 
 ### 3.3 Decisión sobre el anclaje en producción
 
-> Borrador de redacción, pendiente de la votación del grupo (P3.2 6.2).
-
-Aplicaríamos anclaje en producción. Por el canal viajan las credenciales de los
+Aplicamos anclaje en producción. Por el canal viajan las credenciales de los
 vigilantes y el registro de quién entra en una sala crítica: un intermediario
 que los lea puede suplantar a un vigilante o planear una entrada. El riesgo
 habitual del anclaje, dejar sin servicio a los usuarios cuando cambia el
@@ -306,9 +334,11 @@ certificado, aquí es menor: la misma organización administra el servidor y la
 aplicación, los terminales son corporativos y se actualizan de forma gestionada,
 y el certificado no cambia por sorpresa porque lo emite una autoridad propia.
 Para no depender de una versión de emergencia, el anclaje lleva un segundo
-resumen de reserva y una caducidad. Anclamos la clave pública de la hoja y no la
-de la autoridad, porque así un certificado firmado por nuestra autoridad pero
-con otra clave tampoco pasa.
+resumen de reserva y una caducidad. El coste lo asumimos: cada cambio de
+certificado obliga a publicar antes una versión de la aplicación con el resumen
+nuevo, con la antelación del procedimiento de 3.4. Anclamos la clave pública de
+la hoja y no la de la autoridad, porque así un certificado firmado por nuestra
+autoridad pero con otra clave tampoco pasa.
 
 ### 3.4 Procedimiento de rotación
 
@@ -316,8 +346,11 @@ con otra clave tampoco pasa.
 |---|---|
 | **Dominio anclado** | `10.0.2.2` |
 | **Caducidad declarada** | 30 de junio de 2027 |
-| **Responsable del certificado del servidor** | Pendiente de asignar |
-| **Responsable de publicar la aplicación** | Pendiente de asignar |
+| **Responsable del certificado del servidor** | Administrador del servidor del laboratorio (equipo de servidor) |
+| **Responsable de publicar la aplicación** | Responsable de publicación de LabAccess (equipo de aplicación) |
+
+Los responsables son papeles de la organización que despliega LabAccess, no
+personas: el procedimiento sigue valiendo aunque cambie quién ocupa cada uno.
 
 1. **Antelación.** El cambio se prepara con al menos 60 días de margen: unos 7 para revisión en la tienda y el resto para que los terminales gestionados instalen la versión nueva. Una rotación planificada nunca se hace en el último mes antes de la caducidad.
 2. **Quién avisa a quién.** El responsable del servidor avisa por escrito al responsable de la aplicación antes de tocar el certificado. El cambio en el servidor no se hace hasta que el de la aplicación confirma qué versión publicada lleva los dos resúmenes vigentes.
@@ -381,14 +414,15 @@ dispositivos.
 > nuevo el 8 de diciembre de 2026 sobre la release con el fichaje con QR (rama
 > `docs/cierre-documento`). Esa release se firmó para medir con una clave de
 > prueba que no es la del grupo: el tamaño, las clases y los tiempos no dependen
-> de la clave. Al firmar con la clave del grupo (6.1) solo cambia el resumen de
-> `FIRMA_ESPERADA` (4.7). La custodia de esa clave se escribe en la parte de grupo.
+> de la clave. El artefacto entregado se firma con la clave del grupo, y lo único
+> que cambia es el resumen de `FIRMA_ESPERADA` (4.7). La custodia de esa clave
+> está en 4.8.
 
 ### 4.1 Lista de verificación
 
 | Punto | Estado | Justificación o riesgo asumido |
 |---|---|---|
-| El artefacto se firma con la clave del grupo, no con la de depuración | Parcial | Se firma con una clave de publicación propia (`claves-practica.jks`, configuración `publicacion` leída de `claves.properties`, los dos fuera de git), no con la de depuración. La clave del grupo se genera y se aplica en la parte de grupo (6.1) |
+| El artefacto se firma con la clave del grupo, no con la de depuración | Cumplido | Se firma con `claves-grupo.jks` (alias `grupo`, certificado `CN=LabAccess, OU=Grupo LabAccess SEM`, que no nombra a ninguna persona) mediante la configuración `publicacion`, que lee `claves.properties`. Los dos ficheros están fuera de git. Sin ellos, la release se construye sin firmar. Custodia en 4.8 |
 | El artefacto publicado no declara `android:debuggable` | Cumplido | El manifiesto fusionado de `release` no lo lleva. Se confirma desde dentro: la medida del apartado 4.7 distingue la release de la variante de depuración |
 | El artefacto publicado no lleva anclas de confianza de laboratorio | Cumplido | Ver 3.1: la release solo confía en las autoridades del sistema; `cert_laboratorio.pem` y `<debug-overrides>` viven en `src/debug` |
 | Ningún componente innecesario está exportado | Cumplido | Exportados: `MainActivity` (lanzador y enlace profundo, necesarios) y `ProfileInstallReceiver`, que trae `profileinstaller` y exige el permiso `DUMP`, que solo tienen el shell y el sistema. El resto (`InitializationProvider`, `MetadataHolderService` de CameraX, `MultiInstanceInvalidationService` de Room) lleva `exported="false"`. Ver 4.2 |
@@ -459,7 +493,9 @@ ENTRADA» o «Registrar SALIDA». El fichaje solo se envía cuando el vigilante 
 confirma, después de comprobar que la persona que tiene delante es la de la
 pantalla. Si el servidor dice que no está autorizada, no se ofrece el botón.
 Tras registrar, el botón desaparece, de modo que un segundo toque no ficha dos
-veces. Al escanear varias credenciales seguidas, «Volver» desde el lector lleva
+veces, tampoco si se gira la pantalla: la credencial no se vuelve a consultar al
+recrearse la actividad, porque esa consulta borraría «Entrada registrada» y
+ofrecería el botón con la acción contraria. Al escanear varias credenciales seguidas, «Volver» desde el lector lleva
 siempre a la lista, nunca a la credencial de un empleado anterior: esa pantalla
 volvería a consultarlo y ofrecería fichar a alguien que ya no está delante. Sin red no se puede saber quién es: la pantalla lo dice y permite
 guardar el fichaje en la cola cifrada para enviarlo después, y entonces es el
@@ -472,7 +508,14 @@ y 3 de `LectorQrTest`, que generan un QR, lo decodifican con ZXing y lo pasan
 por la misma validación. Además, en el emulador las dos rondas de enlaces del
 material (un identificador válido, uno inexistente `999999`,
 `../../etc/passwd`, `-1` y un número de 20 cifras) sin ningún cierre; el `-1`
-ya no aparece en el registro del servidor.
+ya no aparece en el registro del servidor. Con la release y la cámara virtual del
+emulador, 8 de diciembre de 2026: la credencial autorizada ofrece «Registrar
+ENTRADA» y el servidor recibe un solo fichaje; la no autorizada no ofrece botón;
+`E999999` da «Credencial no reconocida»; y siete QR anómalos (URL ajena, enlace
+del detalle, minúsculas, parámetros, cifras árabes, 300 caracteres y espacio
+final) dan «Código no reconocido» sin ninguna petición al servidor. El permiso se
+comprobó denegado una vez, denegado para siempre («Abrir ajustes») y concedido
+desde Ajustes al volver al lector.
 
 Lo que esto **no** hace: decidir si el registro pertenece a este vigilante ni si
 el empleado puede entrar. Eso es autorización y vive en el servidor (riesgo 6).
@@ -496,7 +539,7 @@ reducía. Se quitó esa línea: R8 trabaja ahora sobre toda la aplicación.
 | Medida | Sin reducir | Con R8 |
 |---|---|---|
 | Tamaño del APK firmado | 56,4 MB | 26,3 MB |
-| Clases en los `.dex` | 25 009 | 4 488 |
+| Clases en los `.dex` | 25 009 | 4 488 (4 494 tras los arreglos del cierre) |
 | Ficheros `.java` que saca jadx | 11 485 | 4 437 |
 | Paquete `es.uma.seguridad.labaccess` legible en jadx | Entero (67 ficheros) | Solo `MainActivity`, `datos/BaseDatos` (y `_Impl`) y `modelo/*`; el resto en `defpackage/` con nombres como `k20` (`ClienteRed`), `nf2` (`Repositorio`), `y20` (`ColaFichajesRoom`) o `nn0` (`EntradaExterna`) |
 
@@ -505,7 +548,9 @@ columnas salen del mismo código y solo cambia `optimization { enable }` en
 `app/build.gradle.kts`, para que la única diferencia sea la optimización. Las
 clases se cuentan en la cabecera de cada `.dex` (`class_defs_size`). Los
 ficheros, en la salida de `jadx -d`. Tras el P3.3 las cifras eran 56,1 MB y
-26,1 MB, y 11 463 y 4 318 ficheros: el fichaje con QR apenas las mueve.
+26,1 MB, y 11 463 y 4 318 ficheros: el fichaje con QR apenas las mueve. Los
+arreglos de la revisión final (2.5 y 3.2) dejan el tamaño en 26,3 MB y suman
+6 clases; el resto de las cifras no se ha vuelto a medir.
 
 **Reglas de conservación** (`app/src/main/keepRules/reglas.keep`):
 
@@ -556,7 +601,27 @@ registra, no bloquea.**
 - **Por qué es tan fácil de encontrar.** R8 ha incorporado `Resiliencia` dentro de `MainActivity` (`Resiliencia -> R8$$REMOVED$$CLASS$$855`, con `comprobar` y `resumenDeLaFirma` dentro de `onCreate`), que es justo la clase que conserva su nombre. Ahí están en claro la etiqueta `RESILIENCIA`, los mensajes y el resumen esperado: buscar «RESILIENCIA» o «FIRMA» en jadx lleva directamente a ella.
 - **Lo que regala.** Escribe con `Log` en publicación, a propósito, para poder observarla. A cambio, el registro del terminal anuncia que la medida existe, su etiqueta y, cuando falla, los dos resúmenes que compara. Lo aceptamos porque el resumen del certificado es público (lo da `apksigner` a cualquiera con el APK) y la medida no protege ningún secreto.
 - **Qué pasa si alguien la elude.** Nada más: no hay ningún dato que dependa de ella. Descarta al atacante perezoso y deja rastro en el registro si se reempaqueta sin cuidado; no es una barrera. La protección real del canal y de los datos son el anclaje (apartado 3) y el cifrado ligado a la huella (apartado 2), que un artefacto modificado no hereda: la clave del Keystore no sale del terminal original.
-- **Límite para la consolidación.** `FIRMA_ESPERADA` es hoy el resumen del certificado de `claves-practica.jks`. Al firmar con la clave del grupo hay que cambiarlo, o dirá siempre «distinta».
+- **Resumen esperado.** `FIRMA_ESPERADA` es el resumen del certificado de la clave del grupo (`cb33d832…8b4aa5`, 4.8). Durante la parte individual era el de `claves-practica.jks`. Si algún día se firma con otra clave, hay que cambiarlo, o dirá siempre «distinta».
+
+### 4.8 Custodia de la clave de firma
+
+El artefacto que se entrega se firma con una sola clave, la del grupo:
+almacén `claves-grupo.jks`, alias `grupo`, RSA de 2048 bits y validez de 10
+años. Su certificado identifica al grupo y no a ninguno de sus miembros.
+Quien tenga el almacén y su contraseña puede publicar una versión que Android
+acepte como actualización de la nuestra, y que la comprobación de 4.7 dé por
+buena.
+
+| Pregunta | Respuesta |
+|---|---|
+| **Quién guarda el almacén y dónde** | Jorge Manuel Gutiérrez Melgar, en su equipo, en la raíz del proyecto, donde lo lee `claves.properties`. Los dos ficheros están en `.gitignore` y no se han subido nunca al repositorio. Hay una copia del almacén en una carpeta privada de Google Drive compartida solo con los cuatro miembros del grupo |
+| **Qué pasa si esa persona no viene el día de la entrega** | Cualquiera de los otros tres descarga la copia de Drive, escribe su propio `claves.properties` con la contraseña y firma. Todos tienen el almacén y la contraseña, así que la entrega no depende de una sola persona |
+| **Dónde está la contraseña** | En el gestor de contraseñas de cada uno de los cuatro. Nunca junto al almacén: ni en la carpeta de Drive ni en el repositorio. Se pasó una sola vez por el chat del grupo y el mensaje se borró después de que los cuatro la guardaran |
+
+El riesgo que queda es el de cualquier secreto compartido: cuatro copias de la
+contraseña son cuatro sitios de los que puede salir. Lo aceptamos porque perder
+la clave es peor. Sin ella no se puede publicar ninguna actualización de la
+aplicación y habría que distribuir otra distinta.
 
 ---
 
@@ -569,7 +634,7 @@ registra, no bloquea.**
 3. **Basta un toque al abrir la aplicación.** Una vez desbloqueada, la sesión sigue abierta hasta que se cierra o muere el proceso; el botón de inicio no la cierra.
 4. **El borrado de ficheros no es seguro a nivel físico**, aunque lo borrado ya estaba cifrado.
 5. **No se ha comprobado si la clave está respaldada por hardware.**
-6. **El servidor no comprueba la autorización.** `GET /api/elementos/{id}` devuelve registros de otros vigilantes y `GET /api/admin/usuarios` no comprueba el rol. Además guarda las contraseñas sin resumen ni sal. Es el backend común de la asignatura y no se ha modificado; la aplicación no puede compensarlo.
+6. **El servidor no comprueba la autorización.** `GET /api/elementos/{id}` devuelve registros de otros vigilantes y `GET /api/admin/usuarios` no comprueba el rol. Además guarda las contraseñas sin resumen ni sal, los tokens son predecibles (usuario y hora en Base64) y no caducan, no hay límite de intentos y el inicio de sesión dice si el usuario existe. Son debilidades heredadas del backend común, que el grupo no ha tocado: solo ha añadido las dos rutas del fichaje, que sí comprueban el token, el formato y la autorización (3.2). Lo que esas dos rutas tampoco hacen es limitar el número de consultas: con un token válido se puede recorrer `GET /api/empleados/{codigo}` y sacar la lista de empleados con su departamento y si están dentro. La aplicación no puede compensar nada de esto.
 7. **El contenido de un QR lo escribe cualquiera.** El permiso de cámara está justificado por el lector de credenciales (4.3). Quien imprima un QR y lo ponga delante del terminal solo consigue que la aplicación pregunte al servidor por un código de empleado con el formato correcto; todo lo demás se descarta sin mostrarlo (4.4). El QR no ficha nada sin que el vigilante lo confirme. El permiso `ACCESS_NETWORK_STATE` que traía CameraX por `media3-common` se ha retirado (4.3).
 8. **La ofuscación no oculta lo esencial.** El modelo de datos, la dirección del servidor, la ruta del enlace profundo, los textos de la interfaz y la medida de resiliencia se leen en el artefacto reducido (4.6 y 4.7). Se acepta porque ningún secreto depende de que no se lean.
 9. **`FLAG_SECURE` no protege de todo.** Lista y detalle no salen en recientes ni en capturas, pero se pueden fotografiar con otro teléfono y un servicio de accesibilidad lee el texto sin pasar por la imagen.
