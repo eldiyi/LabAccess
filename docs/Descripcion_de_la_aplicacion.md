@@ -184,4 +184,47 @@ la cámara del emulador está en la nota de puesta en marcha.
 - Python 3 para el backend.
 - La autoridad del grupo instalada en el almacén del sistema del emulador, con el script que va en `backend_grupo`.
 
-Todo ello se explica en la [nota de puesta en marcha](Nota_de_puesta_en_marcha.md).
+Los pasos están en la [nota de puesta en marcha](Nota_de_puesta_en_marcha.md), y los detalles, en el apartado 8.
+
+## 8. Puesta en marcha: detalles y problemas frecuentes
+
+La nota de puesta en marcha tiene, en una página, lo necesario para entrar.
+Aquí está lo que amplía la nota y lo que hace falta cuando algo no sale a la primera.
+
+### 8.1 Backend
+
+- **Si `servidor.py` no arranca**, mirad si hay otro programa en el puerto 8080 (por ejemplo, otro backend de prácticas en marcha): `Get-NetTCPConnection -LocalPort 8080` en PowerShell, `lsof -i :8080` en Linux y macOS. Paradlo y volved a arrancar.
+- **`Servidor.java` y el contenedor de Docker no sirven.** Con el de Java se puede entrar, pero no fichar: no tiene las rutas del fichaje. El Docker copia `servidor.py` pero no los certificados, así que sirve en claro y la aplicación no conecta.
+- **Al reiniciar el servidor** se pierden los fichajes y todos los empleados vuelven a estar fuera. La aplicación puede pedir que se entre de nuevo, porque el servidor ya no reconoce el token anterior.
+- **Si necesitáis otro certificado**, no ejecutéis `generar_certificado.sh`: crea claves nuevas y la aplicación solo acepta las claves públicas de `cert.pem` y de `cert_reserva.pem`. Reemitidlo con la **misma clave** (`clave.pem`) y firmado por `ca.pem`. Las órdenes son de bash (Linux, macOS o Git Bash en Windows); en Git Bash, anteponed `MSYS_NO_PATHCONV=1` a la de `openssl req`:
+
+```
+printf 'basicConstraints=CA:FALSE\nkeyUsage=critical,digitalSignature,keyEncipherment\nextendedKeyUsage=serverAuth\nsubjectAltName=DNS:localhost,IP:127.0.0.1,IP:10.0.2.2\n' > hoja.ext
+openssl req -new -key clave.pem -subj "/CN=backend de practicas SEM" -out hoja.csr
+openssl x509 -req -in hoja.csr -CA ca.pem -CAkey ca-clave.pem -CAcreateserial -days 825 -extfile hoja.ext -out hoja.pem
+cat hoja.pem ca.pem > cert.pem
+```
+
+### 8.2 Emulador
+
+- **Por qué Google APIs y no Google Play:** las imágenes de Google Play no permiten `adb root`, y sin él no se puede instalar la autoridad en el almacén del sistema.
+- **La autoridad no se ve con `ls`.** El script la monta dentro de los procesos de las aplicaciones, así que `adb shell ls /apex/com.android.conscrypt/cacerts` no la muestra aunque esté bien instalada. La comprobación es el mensaje final del script y, la definitiva, iniciar sesión en LabAccess.
+- **Tras reiniciar el emulador**, además de repetir la instalación de la autoridad, la pantalla queda apagada y bloqueada: despertadla con `adb shell input keyevent KEYCODE_WAKEUP` y desbloquead con el PIN (`1234`).
+- **Registrar la huella.** La ruta de Ajustes depende de la versión y del idioma: en Android 16 en inglés es *Security & privacy › Device unlock › Fingerprint (Pixel Imprint)*; en español, algo como *Seguridad y privacidad › Desbloqueo del dispositivo › Huella digital*. Aunque Ajustes siga mostrando «Screen lock: None» después de `locksettings set-pin`, el PIN está puesto: al registrar la huella lo pide. Cada vez que pida tocar el sensor: `adb emu finger touch 1`.
+- **Para que la pantalla no se apague** mientras probáis:
+
+```
+adb emu power ac on
+adb shell dumpsys battery set ac 1
+adb shell svc power stayon true
+```
+
+- **Teclado.** Si escribís con `adb shell input text`, Gboard puede sacar un aviso sobre el lápiz óptico que se come caracteres. Cerrad el aviso o escribid con el teclado del emulador.
+- **Cámara.** El lector usa la cámara trasera, que tiene que ser la escena virtual (`-camera-back virtualscene`) y no `emulated`. Con `-gpu swiftshader_indirect` la escena satura el emulador y la interfaz deja de responder; si con la GPU por defecto la ventana sale en negro, usad `angle_indirect`.
+- **Mover la cámara virtual.** Haced clic en la pantalla del emulador, mantened **Alt** y moved el ratón; **W A S D** desplazan y **Q / E** bajan y suben. El QR puesto con `wall` aparece en la pared y con `table`, en la mesa.
+
+### 8.3 Aplicación
+
+- **Cada fichaje aparece en la lista** al pulsar «Recargar», como «Entrada · E000101» o «Salida · E000101». Los enviados desde la cola sin red llevan además «(diferido, hora local: …)».
+- **«No se ha podido conectar»:** el backend no está en marcha en el 8080, el emulador se ha reiniciado y falta reinstalar la autoridad, o el certificado del backend no es el nuestro.
+- **«La conexión con el servidor no es segura»:** el servidor presenta un certificado cuya clave no es la anclada (por ejemplo, uno nuevo de `generar_certificado.sh`).
