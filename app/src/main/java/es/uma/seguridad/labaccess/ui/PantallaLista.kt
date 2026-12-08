@@ -224,6 +224,9 @@ fun PantallaLista(
                             ),
                             verticalArrangement = Arrangement.spacedBy(10.dp)
                         ) {
+                            if (estado.copiaLocal) {
+                                item { BannerError(mensaje = AVISO_COPIA_LOCAL) }
+                            }
                             item {
                                 val n = estado.datos.size
                                 Text(

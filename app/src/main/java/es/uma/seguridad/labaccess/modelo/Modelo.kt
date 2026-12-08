@@ -145,7 +145,12 @@ sealed interface ResultadoFichaje {
 sealed interface EstadoUi<out T> {
     data object Reposo : EstadoUi<Nothing>
     data object Cargando : EstadoUi<Nothing>
-    data class Exito<T>(val datos: T) : EstadoUi<T>
+    /**
+     * copiaLocal = true si los datos salen de la copia guardada en el terminal
+     * porque no se ha podido contactar con el servidor: pueden no estar al día,
+     * y la pantalla lo dice.
+     */
+    data class Exito<T>(val datos: T, val copiaLocal: Boolean = false) : EstadoUi<T>
     data class Error(val motivo: MotivoError) : EstadoUi<Nothing>
 }
 

@@ -218,7 +218,7 @@ class RepositorioTest {
         val resultado = repo.obtenerRegistros()
 
         assertEquals(
-            EstadoUi.Exito(listOf(RegistroAcceso(1, "Entrada Ana", "Sala A", "2026-12-01"))),
+            EstadoUi.Exito(listOf(RegistroAcceso(1, "Entrada Ana", "Sala A", "2026-12-01")), copiaLocal = true),
             resultado
         )
     }
@@ -256,7 +256,7 @@ class RepositorioTest {
         val repo = Repositorio(api, sesion) { dao }
 
         assertEquals(
-            EstadoUi.Exito(listOf(RegistroAcceso(1, "Cache", "Sala A", "2026-12-01"))),
+            EstadoUi.Exito(listOf(RegistroAcceso(1, "Cache", "Sala A", "2026-12-01")), copiaLocal = true),
             repo.obtenerRegistros()
         )
     }
@@ -287,7 +287,7 @@ class RepositorioTest {
         val repo = Repositorio(ApiFalsa(onRegistro = { _, _ -> throw IOException("sin red") }), sesion) { dao }
 
         assertEquals(
-            EstadoUi.Exito(RegistroAcceso(1, "Entrada Ana", "Sala A", "2026-12-01")),
+            EstadoUi.Exito(RegistroAcceso(1, "Entrada Ana", "Sala A", "2026-12-01"), copiaLocal = true),
             repo.obtenerRegistro(1)
         )
         // El de otro vigilante no sale de la copia local aunque esté en la base.

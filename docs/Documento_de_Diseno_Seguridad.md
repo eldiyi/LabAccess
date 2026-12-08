@@ -183,7 +183,8 @@ contraseña nueva.
 | Se cancela el diálogo al proteger la sesión | La sesión sigue solo en memoria y la interfaz no se muestra. Se puede reintentar o volver al acceso, que la borra. Si muere el proceso no queda nada en disco |
 | Falla el cifrado después de una huella correcta | Se avisa y la sesión sigue pendiente de proteger, sin cerrar la aplicación ni guardar nada |
 | El paquete cifrado se ha manipulado | GCM lo detecta: se descarta todo y se vuelve a pedir el acceso |
-| Sin red al abrir un registro | Se muestra desde la copia local cifrada, como la lista, y solo si es de este vigilante |
+| Sin red (o error del servidor) al cargar la lista | Se muestra la copia local cifrada de este vigilante con el aviso «Sin conexión con el servidor. Se muestran los datos guardados en este terminal, que pueden no estar al día», para que no se tome por el estado actual |
+| Sin red al abrir un registro | Se muestra desde la copia local cifrada, con el mismo aviso que la lista, y solo si es de este vigilante |
 | Fallo TLS o de anclaje (`SSLException`) | «La conexión con el servidor no es segura». No se muestra la copia local ni se encola ningún fichaje: puede haber alguien en medio (3.2) |
 | Sesión caducada (401) en el detalle | Se vuelve al acceso sin cerrar la sesión local, como en la lista y en la credencial |
 | Fichaje sin red con la sesión bloqueada | No se encola: la cola falla y se muestra un error. Nada se guarda sin cifrar |

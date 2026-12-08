@@ -144,6 +144,7 @@ fun PantallaDetalle(
                         .padding(horizontal = 20.dp, vertical = 20.dp),
                     verticalArrangement = Arrangement.spacedBy(16.dp)
                 ) {
+                    if (estado.copiaLocal) BannerError(mensaje = AVISO_COPIA_LOCAL)
                     Surface(
                         modifier = Modifier.fillMaxWidth(),
                         shape = RoundedCornerShape(20.dp),

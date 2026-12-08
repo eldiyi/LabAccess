@@ -179,7 +179,8 @@ class Repositorio(
             EstadoUi.Exito(
                 copiaLocal.map { fila ->
                     RegistroAcceso(fila.id, fila.persona, fila.detalle, fila.fecha)
-                }
+                },
+                copiaLocal = true
             )
         }
     }
@@ -237,7 +238,10 @@ class Repositorio(
             Registro.w("Repositorio", "Copia local no disponible")
             null
         } ?: return null
-        return EstadoUi.Exito(RegistroAcceso(fila.id, fila.persona, fila.detalle, fila.fecha))
+        return EstadoUi.Exito(
+            RegistroAcceso(fila.id, fila.persona, fila.detalle, fila.fecha),
+            copiaLocal = true
+        )
     }
 
     /* ----------------------------------------------------------------------
